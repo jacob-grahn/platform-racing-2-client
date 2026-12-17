@@ -6,6 +6,7 @@ import openfl.display.Sprite;
 import pr2.audio.GameMusic;
 import pr2.audio.MusicCatalog;
 import pr2.audio.MusicCatalog.MusicTrack;
+import pr2.audio.AudioMute;
 import pr2.display.Removable;
 import pr2.lobby.account.Settings;
 import pr2.ui.AuthoredScale9;
@@ -21,6 +22,7 @@ class MusicSelection extends Removable {
 	private var art:Null<Sprite>;
 	private var music:Null<GameMusic>;
 	private var songs:Array<MusicTrack>;
+	private var muteListener:Bool->Void;
 
 	public final dropdown:GameSelect<MusicTrack>;
 	public final exactBackground:Shape;
@@ -42,6 +44,12 @@ class MusicSelection extends Removable {
 		dropdown.selectedIndex = 0;
 		dropdown.addEventListener(Event.CHANGE, changeSong);
 		addChild(dropdown);
+		muteListener = function(muted:Bool):Void {
+			if (muted) dropdown.close();
+			visible = !muted;
+		};
+		AudioMute.addListener(muteListener);
+		visible = !AudioMute.muted;
 	}
 
 	public function setSong(songId:String, ?randomIndex:Int):Void {
@@ -80,6 +88,7 @@ class MusicSelection extends Removable {
 
 	override public function remove():Void {
 		if (isRemoved()) return;
+		AudioMute.removeListener(muteListener);
 		dropdown.removeEventListener(Event.CHANGE, changeSong);
 		dropdown.dispose();
 		if (dropdown.parent == this) removeChild(dropdown);
