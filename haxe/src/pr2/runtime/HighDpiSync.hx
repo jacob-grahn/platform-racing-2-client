@@ -137,12 +137,25 @@ class HighDpiSync {
 		canvas.style.removeProperty("-webkit-transform");
 	}
 
-	/** Bring Lime's canvas and OpenFL's renderer to the current pixel ratio. **/
+	/**
+		Pixels drawn per CSS pixel: the screen's ratio, but never below 2. On a
+		1x monitor the game is drawn at 2x and the browser shrinks it to fit,
+		which smooths text and edges the way Flash's own anti-aliasing did.
+	**/
+	public static inline var MIN_RENDER_SCALE:Float = 2;
+
+	private static function renderScale():Float {
+		var ratio = Browser.window.devicePixelRatio;
+		if (!(ratio > 0)) ratio = 1;
+		return Math.max(ratio, MIN_RENDER_SCALE);
+	}
+
+	/** Bring Lime's canvas and OpenFL's renderer to the render scale. **/
 	private static function enforceDensity(window:Window):Void {
 		var backend = window.__backend;
 		if (backend == null || backend.canvas == null) return;
-		var ratio = Browser.window.devicePixelRatio;
-		if (!(ratio > 0) || backend.scale == ratio) return;
+		var ratio = renderScale();
+		if (backend.scale == ratio) return;
 
 		// Lime: re-allocate the canvas backing store through its own resize path.
 		backend.scale = ratio;
