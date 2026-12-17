@@ -40,15 +40,16 @@
 			width: min(100vw, 137.5vh);
 			height: min(100vh, 72.7272727vw);
 		}
+		/* use Verdana from the player's machine; use Deja Vu Sans as a backup */
 		@font-face {
 			font-family: 'DejaVu Sans Bold Italic';
-			src: url('assets/fonts/DejaVuSans-BoldOblique.ttf') format('truetype');
+			src: local('Verdana Bold Italic'), local('Verdana-BoldItalic'), url('assets/fonts/DejaVuSans-BoldOblique.ttf') format('truetype');
 			font-weight: normal;
 			font-style: normal;
 		}
 		@font-face {
 			font-family: 'DejaVu Sans';
-			src: url('assets/fonts/DejaVuSans.ttf') format('truetype');
+			src: local('Verdana'), url('assets/fonts/DejaVuSans.ttf') format('truetype');
 			font-weight: normal;
 			font-style: normal;
 		}
@@ -66,25 +67,25 @@
 		}
 		@font-face {
 			font-family: 'Liberation Serif';
-			src: url('assets/fonts/LiberationSerif-Regular.ttf') format('truetype');
+			src: local('Times New Roman'), local('TimesNewRomanPSMT'), url('assets/fonts/LiberationSerif-Regular.ttf') format('truetype');
 			font-weight: normal;
 			font-style: normal;
 		}
 		@font-face {
 			font-family: 'DejaVu Sans Bold';
-			src: url('assets/fonts/DejaVuSans-Bold.ttf') format('truetype');
+			src: local('Verdana Bold'), local('Verdana-Bold'), url('assets/fonts/DejaVuSans-Bold.ttf') format('truetype');
 			font-weight: normal;
 			font-style: normal;
 		}
 		@font-face {
 			font-family: 'Liberation Sans';
-			src: url('assets/fonts/LiberationSans-Regular.ttf') format('truetype');
+			src: local('Arial'), local('ArialMT'), url('assets/fonts/LiberationSans-Regular.ttf') format('truetype');
 			font-weight: normal;
 			font-style: normal;
 		}
 		@font-face {
 			font-family: 'DejaVu Sans Italic';
-			src: url('assets/fonts/DejaVuSans-Oblique.ttf') format('truetype');
+			src: local('Verdana Italic'), local('Verdana-Italic'), url('assets/fonts/DejaVuSans-Oblique.ttf') format('truetype');
 			font-weight: normal;
 			font-style: normal;
 		}
