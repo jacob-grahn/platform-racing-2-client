@@ -205,7 +205,7 @@ private class PageNavigationButton extends Sprite {
 			textBox.text = title;
 			return;
 		}
-		textBox.htmlText = "<a href='event:" + page + "'><font color='#" + StringTools.hex(color, 6) + "'><u>" + ChatText.escapeString(title) + "</u></font></a>";
+		textBox.htmlText = "<a href='event:" + page + "'><font color='#" + StringTools.hex(color, 6) + "'>" + ChatText.escapeString(title) + "</font></a>";
 		textBox.removeEventListener(TextEvent.LINK, listener);
 		textBox.addEventListener(TextEvent.LINK, listener);
 	}

@@ -32,12 +32,12 @@ class DataCompatTest {
 
 	private static function testParseLinks():Void {
 		assertEquals(
-			"<a href='event:user`2,1`Bob`1'><u><font color='#0092FF'>Bob</font></u></a>",
+			"<a href='event:user`2,1`Bob`1'><font color='#0092FF'>Bob</font></a>",
 			Data.parseLinks("[user=2,1]Bob[/user]"),
 			"user link group color"
 		);
 		assertEquals(
-			"<a href='event:user`1,*`Jiggmin`1'><u><font color='#83C141'>Jiggmin</font></u></a>",
+			"<a href='event:user`1,*`Jiggmin`1'><font color='#83C141'>Jiggmin</font></a>",
 			Data.parseLinks("[user=1,*]Jiggmin[/user]"),
 			"user special color"
 		);

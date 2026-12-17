@@ -50,7 +50,7 @@ class HtmlNameMaker {
 		}
 		name = ChatText.cleanHTML(name);
 		dispText = ChatText.cleanHTML(dispText);
-		return '<u><font color="#' + color + '"><a href="event:user`' + group + "`" + name + '">' + dispText + "</a></font></u>";
+		return '<font color="#' + color + '"><a href="event:user`' + group + "`" + name + '">' + dispText + "</a></font>";
 	}
 
 	public function makeGuild(name:String, id:Int):String {

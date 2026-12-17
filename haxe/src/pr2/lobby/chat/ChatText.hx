@@ -93,8 +93,8 @@ class ChatText {
 		return re.map(s, function(r:EReg):String {
 			var group = r.matched(1);
 			var name = r.matched(3);
-			return "<a href='event:user`" + group + "`" + name + "`1'><u><font color='#" + HtmlNameMaker.groupColor(group) + "'>" + name
-				+ "</font></u></a>";
+			return "<a href='event:user`" + group + "`" + name + "`1'><font color='#" + HtmlNameMaker.groupColor(group) + "'>" + name
+				+ "</font></a>";
 		});
 	}
 

@@ -31,7 +31,7 @@ class HtmlNameMakerTest {
 
 	private static function testHtmlRendering():Void {
 		var maker = new HtmlNameMaker();
-		assertEquals('<u><font color="#0092FF"><a href="event:user`2`Mod &amp;">Display &lt;&gt;</a></font></u>',
+		assertEquals('<font color="#0092FF"><a href="event:user`2`Mod &amp;">Display &lt;&gt;</a></font>',
 			maker.makeName("Mod &", "2,1", "Display <>"), "makeName uses parsed group color and escaped labels");
 		assertEquals('<u><font color="#0000FF"><a href="event:url`https://example.com/a%20path?x=1&amp;y=two#hash">Go &amp;</a></font></u>',
 			maker.makeLink("Go &", "https://example.com/a path?x=1&y=two#hash"), "makeLink uses Flash encodeURI-style escaping");
