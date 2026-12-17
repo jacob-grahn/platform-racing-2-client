@@ -40,8 +40,7 @@
 			width: min(100vw, 137.5vh);
 			height: min(100vh, 72.7272727vw);
 		}
-		/* Prefer the player's installed Microsoft fonts (what the Flash client used);
-		   fall back to the bundled metric-compatible free fonts if they're missing. */
+		/* use Verdana from the player's machine; use Deja Vu Sans as a backup */
 		@font-face {
 			font-family: 'DejaVu Sans Bold Italic';
 			src: local('Verdana Bold Italic'), local('Verdana-BoldItalic'), url('assets/fonts/DejaVuSans-BoldOblique.ttf') format('truetype');
