@@ -12,6 +12,7 @@ class PageViewport {
 		if (stage == null) return;
 		#if (js && html5)
 		js.Browser.document.body.classList.toggle("pr2-fixed-stage", !fullViewport);
+		pr2.runtime.HighDpiSync.sync();
 		if (fullViewport) {
 			stage.align = StageAlign.TOP_LEFT;
 			stage.scaleMode = StageScaleMode.NO_SCALE;

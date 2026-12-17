@@ -55,6 +55,6 @@
 	     define to A/B against the un-flattened render. -->
 	<haxedef name="pr2_flatten_cache" />
 
-	<window width="550" height="400" fps="30" background="#242A3A" resizable="true" allow-high-dpi="true" if="html5" />
+	<window width="550" height="400" fps="30" background="#242A3A" resizable="true" if="html5" />
 	<window width="550" height="400" fps="30" background="#242A3A" resizable="false" unless="html5" />
 </project>
