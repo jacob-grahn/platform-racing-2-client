@@ -143,6 +143,7 @@ class Main extends Sprite {
 		stage.__setLogicalSize(Constants.STAGE_WIDTH, Constants.STAGE_HEIGHT);
 		stage.align = null; // OpenFL's centered StageAlign value.
 		stage.scaleMode = StageScaleMode.SHOW_ALL;
+		pr2.runtime.HighDpiSync.install(stage.window);
 		#else
 		stage.align = StageAlign.TOP_LEFT;
 		stage.scaleMode = StageScaleMode.NO_SCALE;
