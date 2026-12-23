@@ -43,6 +43,13 @@ class GhostRace {
 		run.setField("rot", Std.string(-state.courseRotation));
 		run.setField("rotMod", Std.string(player.characterRotation));
 		run.setField("item", Std.string(player.item));
+		// Up to four stacked hats, three numbers each: id, color, second color.
+		run.setField("hats", [
+			player.hat1, player.hat1Color, player.hat1Color2,
+			player.hat2, player.hat2Color, player.hat2Color2,
+			player.hat3, player.hat3Color, player.hat3Color2,
+			player.hat4, player.hat4Color, player.hat4Color2
+		].join("_"));
 		run.setField("jet", state.jetPackActive ? "1" : "0");
 		run.setField("parent", state.touchedBlockType == "water" ? "backBackground" : "frontBackground");
 	}

@@ -7,7 +7,7 @@ import pr2.gameplay.RotationMath;
 
 /**
 	A RemoteCharacter that follows a recorded run instead of network messages.
-	Wears the Invisible set in one flat color, with no hat.
+	Wears the Invisible set in one flat color, plus the hats worn in the run.
 **/
 class GhostCharacter extends RemoteCharacter {
 	private static inline var INVISIBLE_HEAD:Int = 14;
@@ -15,19 +15,22 @@ class GhostCharacter extends RemoteCharacter {
 	private static inline var INVISIBLE_FEET:Int = 11;
 	// The server only hands out small temp ids, so these never clash with players.
 	private static inline var FIRST_TEMP_ID:Int = 900;
+	private static inline var HAT_ALPHA:Float = 0.5;
 
-	// The first four match the minimap's own player colors. No yellow: that's you.
+	// From PR2's own color picker, chosen to look as different as possible from
+	// each other and from yellow, which is the local player's minimap dot.
 	private static final COLORS:Array<Int> = [
-		MiniMapDot.REMOTE0_COLOR, // blue
-		MiniMapDot.REMOTE1_COLOR, // red
-		MiniMapDot.REMOTE2_COLOR, // green
-		MiniMapDot.REMOTE3_COLOR, // gray
-		0xFF8000, // orange
-		0x8000FF, // purple
-		0xFF66CC, // pink
-		0xFFFFFF, // white
-		0x0033CC, // dark blue
-		0x8B4513 // brown
+		0x0066FF, // blue
+		0xFF0033, // red
+		0x339900, // green
+		0xFF9900, // orange
+		0xFF33FF, // pink
+		0x33FFCC, // mint
+		0x990066, // plum
+		0x663300, // brown
+		0x33CCFF, // sky blue
+		0xFFCCCC, // pale pink
+		0x006666 // teal
 	];
 
 	public final run:GhostRun;
@@ -37,12 +40,13 @@ class GhostCharacter extends RemoteCharacter {
 	private var nextChange:Int = 0;
 
 	public function new(run:GhostRun, slot:Int, dot:MiniMapDot) {
-		//dot.setTempID(slot);
 		super(FIRST_TEMP_ID + slot, dot, run.player, 1, INVISIBLE_HEAD, INVISIBLE_BODY, INVISIBLE_FEET);
 		this.run = run;
 		color = COLORS[slot % COLORS.length];
 		dot.setColor(color);
-		setColors(0, -1, color, -1, color, -1, color, -1);
+		// The second color is the epic color. Using both makes see-through parts more vivid.
+		setColors(0, -1, color, color, color, color, color, color);
+		display.hatSocket.alpha = HAT_ALPHA;
 		// GhostRace moves ghosts itself so they stay in step with the player.
 		removeEventListener(Event.ENTER_FRAME, onEnterFrame);
 	}
@@ -63,7 +67,12 @@ class GhostCharacter extends RemoteCharacter {
 
 		var update:Dynamic = {};
 		while (nextChange < run.changes.length && run.changes[nextChange].frame <= frame) {
-			Reflect.setField(update, run.changes[nextChange].field, run.changes[nextChange].value);
+			var change = run.changes[nextChange];
+			if (change.field == "hats") {
+				setHats([for (number in change.value.split("_")) Std.parseInt(number)]);
+			} else {
+				Reflect.setField(update, change.field, change.value);
+			}
 			nextChange++;
 		}
 		applyQueuedUpdate(update);

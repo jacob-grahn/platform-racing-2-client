@@ -99,7 +99,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with open(path, "w", encoding="utf-8") as file:
             file.write(text)
         self.log_message("saved ghost run %s", path)
+        self.delete_old_ghosts(level_id, version)
         self.send_text(200, "saved")
+
+    def delete_old_ghosts(self, level_id, version):
+        """Keep the newest runs of this level version. Delete all its other runs."""
+        folder = os.path.join(GHOST_DIR, level_id)
+        newest_first = sorted(glob.glob(os.path.join(folder, f"v{version}_*.txt")), reverse=True)
+        keep = newest_first[:GHOST_COUNT]
+        for path in glob.glob(os.path.join(folder, "v*.txt")):
+            if path not in keep:
+                os.remove(path)
+                self.log_message("deleted old ghost run %s", path)
 
     def send_text(self, status, text):
         body = text.encode("utf-8")
