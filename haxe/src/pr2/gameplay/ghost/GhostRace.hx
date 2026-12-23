@@ -2,6 +2,7 @@ package pr2.gameplay.ghost;
 
 import pr2.gameplay.player.LocalPlayerState;
 import pr2.lobby.LobbySession;
+import pr2.lobby.account.Settings;
 
 /**
 	Records the local player's run and replays the most recent runs as ghosts.
@@ -30,7 +31,7 @@ class GhostRace {
 		var version = course.data.version;
 		url = '/ghosts/$levelId/$version';
 		run = new GhostRun(levelId, version, LobbySession.userName == "" ? "Guest" : LobbySession.userName);
-		load();
+		if (Settings.getValue(Settings.SHOW_GHOSTS, true)) load();
 	}
 
 	/** Call once for every physics frame the local player is racing. **/
