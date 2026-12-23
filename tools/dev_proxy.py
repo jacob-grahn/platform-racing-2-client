@@ -21,13 +21,21 @@ is forwarded to `https://pr2hub.com/files/lists/campaign/1`.
 
 import argparse
 import http.server
+import glob
 import os
+import re
 import ssl
+import time
 import urllib.error
 import urllib.request
 
 UPSTREAM = "https://pr2hub.com"
 API_PREFIX = "/api"
+# Recorded runs: ghosts.local/<level id>/v<version>_<when>_<seconds>s_<player>.txt
+GHOST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ghosts.local")
+GHOST_PATH = re.compile(r"/ghosts/(\d+)/(\d+)")
+GHOST_COUNT = 11
+GHOST_MAX_BYTES = 5_000_000
 # pr2hub.com may reject requests without a browser-ish User-Agent.
 USER_AGENT = "Mozilla/5.0 (pr2-haxe-dev-proxy)"
 
@@ -50,14 +58,68 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == API_PREFIX or self.path.startswith(API_PREFIX + "/"):
             self.proxy("GET")
+        elif GHOST_PATH.fullmatch(self.path):
+            self.load_ghosts(*GHOST_PATH.fullmatch(self.path).groups())
         else:
             super().do_GET()
 
     def do_POST(self):
         if self.path == API_PREFIX or self.path.startswith(API_PREFIX + "/"):
             self.proxy("POST")
+        elif GHOST_PATH.fullmatch(self.path):
+            self.save_ghost(*GHOST_PATH.fullmatch(self.path).groups())
         else:
             self.send_error(404)
+
+    def load_ghosts(self, level_id, version):
+        """Send the newest runs of this exact level version, newest first."""
+        paths = sorted(glob.glob(os.path.join(GHOST_DIR, level_id, f"v{version}_*.txt")), reverse=True)
+        runs = []
+        for path in paths[:GHOST_COUNT]:
+            with open(path, encoding="utf-8") as file:
+                runs.append(file.read())
+        self.send_text(200, "".join(runs))
+
+    def save_ghost(self, level_id, version):
+        length = int(self.headers.get("Content-Length", "0"))
+        if length > GHOST_MAX_BYTES:
+            self.send_error(413)
+            return
+        text = self.rfile.read(length).decode("utf-8")
+        fields = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+        if "pr2ghost" not in fields or not fields.get("frames", "").isdigit():
+            self.send_error(400, "not a ghost run")
+            return
+        player = re.sub(r"[^A-Za-z0-9-]", "-", fields.get("player", "Guest"))[:30]
+        seconds = int(fields["frames"]) / 30
+        when = time.strftime("%Y%m%d-%H%M%S")
+        folder = os.path.join(GHOST_DIR, level_id)
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, f"v{version}_{when}_{seconds:.2f}s_{player}.txt")
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(text)
+        self.log_message("saved ghost run %s", path)
+        self.delete_old_ghosts(level_id, version)
+        self.send_text(200, "saved")
+
+    def delete_old_ghosts(self, level_id, version):
+        """Keep the newest runs of this level version. Delete all its other runs."""
+        folder = os.path.join(GHOST_DIR, level_id)
+        newest_first = sorted(glob.glob(os.path.join(folder, f"v{version}_*.txt")), reverse=True)
+        keep = newest_first[:GHOST_COUNT]
+        for path in glob.glob(os.path.join(folder, "v*.txt")):
+            if path not in keep:
+                os.remove(path)
+                self.log_message("deleted old ghost run %s", path)
+
+    def send_text(self, status, text):
+        body = text.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
     def proxy(self, method):
         upstream_url = UPSTREAM + self.path[len(API_PREFIX):]

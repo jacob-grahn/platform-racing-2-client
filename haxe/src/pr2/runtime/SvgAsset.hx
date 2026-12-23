@@ -282,6 +282,7 @@ class SvgAsset {
 			if (!Math.isNaN(parsed)) local = parsed;
 			node.remove("opacity");
 		}
+		local *= takeFilterOpacity(node, definitions);
 		var combined = inherited * local;
 		if (isPaintedElement(localName(node.nodeName))) {
 			multiplyOpacity(node, "fill-opacity", combined);
@@ -293,6 +294,24 @@ class SvgAsset {
 		for (child in node.elements()) bakeGroupOpacity(child, combined, definitions, gradientFactors);
 	}
 
+	/**
+		Animate writes a symbol's alpha as a color-matrix filter, which openfl/svg
+		ignores. Returns that alpha and removes the filter. Filters that also change
+		the color are left alone.
+	**/
+	private static function takeFilterOpacity(node:Xml, definitions:Map<String, Xml>):Float {
+		var link = node.get("filter");
+		if (link == null || !StringTools.startsWith(link, "url(#")) return 1;
+		var filter = definitions.get(link.substring(5, link.length - 1));
+		if (filter == null) return 1;
+		var effects = [for (effect in filter.elements()) effect];
+		if (effects.length != 1 || effects[0].get("values") == null) return 1;
+		var alphaOnly = ~/^1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 ([0-9.]+) 0$/;
+		if (!alphaOnly.match(effects[0].get("values"))) return 1;
+		node.remove("filter");
+		return Std.parseFloat(alphaOnly.matched(1));
+	}
+	
 	/** `format.svg` applies path alpha to solid fills but not gradient fills. */
 	private static function multiplyGradientOpacity(node:Xml, paintAttribute:String, inherited:Float, definitions:Map<String, Xml>,
 		gradientFactors:Map<String, Float>):Void {

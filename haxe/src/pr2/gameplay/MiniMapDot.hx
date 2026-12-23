@@ -48,6 +48,12 @@ class MiniMapDot extends Sprite {
 		}
 	}
 
+	/** Paints the dot any colour (ghosts need more than the authored four). */
+	public function setColor(color:Int):Void {
+		selectedColor = color;
+		drawMarker();
+	}
+	
 	/** Native marker colour, exposed for deterministic parity coverage. */
 	public function markerColorForTests():Int {
 		return selectedColor;
