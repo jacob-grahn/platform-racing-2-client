@@ -17,16 +17,12 @@ import pr2.util.DisplayUtil;
 
 /** Authored lobby options popup: volume, chat/art toggles, controls and songs. */
 class OptionsPopup extends Popup {
-	private static inline var TRUE_Y:Float = -71.5;
-	private static inline var FALSE_Y:Float = -43.5;
 	private static final CONTROL_DEFAULTS = {wasdUp: "W", wasdRight: "D", wasdDown: "S", wasdLeft: "A", wasdItem: "I"};
 	public static var playJumpSound:Float->Void = defaultPlayJumpSound;
 
 	private var art:OptionsView;
 	private var bindings:Array<Binding> = [];
 	private var hoverCleanups:Array<Void->Void> = [];
-	private var filterSwears:Bool;
-	private var drawArt:Bool;
 	private var accountButtons:Null<PopupButtonStack>;
 	private var hoverActive:Null<HoverPopup>;
 
@@ -34,8 +30,6 @@ class OptionsPopup extends Popup {
 		super();
 		art = new OptionsView();
 		addChild(art);
-		filterSwears = Settings.getValue(Settings.FILTER_SWEARS, true);
-		drawArt = Settings.getValue(Settings.DRAW_ART, true);
 
 		var music = slider("musicSlider");
 		var sound = slider("soundSlider");
@@ -51,13 +45,11 @@ class OptionsPopup extends Popup {
 		setText("musicPercentBox", Settings.musicLevel + "%");
 		setText("soundPercentBox", Settings.soundLevel + "%");
 		loadControls();
-		setHighlight("filterHighlight", filterSwears);
-		setHighlight("artHighlight", drawArt);
 
-		bind("filterOn_bt", function() setFilter(true));
-		bind("filterOff_bt", function() setFilter(false));
-		bind("artOn_bt", function() setDrawArt(true));
-		bind("artOff_bt", function() setDrawArt(false));
+		art.artCheck.selected = Settings.getValue(Settings.DRAW_ART, true);
+		art.artCheck.onChange = OptionsSettings.setDrawArt;
+		art.filterCheck.selected = Settings.getValue(Settings.FILTER_SWEARS, true);
+		art.filterCheck.onChange = OptionsSettings.setSwearFilter;
 		art.ghostsCheck.selected = Settings.getValue(Settings.SHOW_GHOSTS, true);
 		art.ghostsCheck.onChange = OptionsSettings.setShowGhosts;
 		bind("music_bt", toggleSongsMenu);
@@ -161,14 +153,6 @@ class OptionsPopup extends Popup {
 		playJumpSound(0.75 * (Settings.soundLevel / 100));
 	}
 
-	private function setFilter(value:Bool):Void { filterSwears = value; OptionsSettings.setSwearFilter(value); setHighlight("filterHighlight", value); }
-	private function setDrawArt(value:Bool):Void {
-		drawArt = value;
-		OptionsSettings.setDrawArt(value);
-		setHighlight("artHighlight", value);
-	}
-	private function setHighlight(name:String, value:Bool):Void { var target = DisplayUtil.directChildByName(art, name); if (target != null) target.y = value ? TRUE_Y : FALSE_Y; }
-
 	private function hoverMusic():Void {
 		hoverOut();
 		var target = DisplayUtil.directChildByName(art, "music_bt");
@@ -228,8 +212,6 @@ class OptionsPopup extends Popup {
 			accountButtons = null;
 		}
 		saveControls();
-		Settings.setValue(Settings.DRAW_ART, drawArt);
-		Settings.setValue(Settings.FILTER_SWEARS, filterSwears);
 		for (cleanup in hoverCleanups) cleanup();
 		hoverCleanups = [];
 		for (binding in bindings) LobbyArt.unbind(binding);
