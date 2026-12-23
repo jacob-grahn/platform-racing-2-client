@@ -16,6 +16,20 @@ class GhostCharacter extends RemoteCharacter {
 	// The server only hands out small temp ids, so these never clash with players.
 	private static inline var FIRST_TEMP_ID:Int = 900;
 
+	// The first four match the minimap's own player colors. No yellow: that's you.
+	private static final COLORS:Array<Int> = [
+		MiniMapDot.REMOTE0_COLOR, // blue
+		MiniMapDot.REMOTE1_COLOR, // red
+		MiniMapDot.REMOTE2_COLOR, // green
+		MiniMapDot.REMOTE3_COLOR, // gray
+		0xFF8000, // orange
+		0x8000FF, // purple
+		0xFF66CC, // pink
+		0xFFFFFF, // white
+		0x0033CC, // dark blue
+		0x8B4513 // brown
+	];
+
 	public final run:GhostRun;
 	public final color:Int;
 
@@ -23,10 +37,11 @@ class GhostCharacter extends RemoteCharacter {
 	private var nextChange:Int = 0;
 
 	public function new(run:GhostRun, slot:Int, dot:MiniMapDot) {
-		dot.setTempID(slot);
+		//dot.setTempID(slot);
 		super(FIRST_TEMP_ID + slot, dot, run.player, 1, INVISIBLE_HEAD, INVISIBLE_BODY, INVISIBLE_FEET);
 		this.run = run;
-		color = MiniMapDot.colorForTempId(slot);
+		color = COLORS[slot % COLORS.length];
+		dot.setColor(color);
 		setColors(0, -1, color, -1, color, -1, color, -1);
 		// GhostRace moves ghosts itself so they stay in step with the player.
 		removeEventListener(Event.ENTER_FRAME, onEnterFrame);

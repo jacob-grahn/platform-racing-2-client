@@ -34,7 +34,7 @@ API_PREFIX = "/api"
 # Recorded runs: ghosts.local/<level id>/v<version>_<when>_<seconds>s_<player>.txt
 GHOST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ghosts.local")
 GHOST_PATH = re.compile(r"/ghosts/(\d+)/(\d+)")
-GHOST_COUNT = 3
+GHOST_COUNT = 11
 GHOST_MAX_BYTES = 5_000_000
 # pr2hub.com may reject requests without a browser-ish User-Agent.
 USER_AGENT = "Mozilla/5.0 (pr2-haxe-dev-proxy)"

@@ -15,7 +15,7 @@ import pr2.lobby.account.Settings;
 **/
 @:access(pr2.gameplay.Course)
 class GhostRace {
-	private static inline var MAX_GHOSTS:Int = 3;
+	private static inline var MAX_GHOSTS:Int = 11;
 
 	private final course:Course;
 	private final url:String;

@@ -22,7 +22,7 @@ import pr2.util.DisplayUtil;
 	Port of Flash `gameplay.DrawingInfo`: drawing-readiness rows and finish table.
 **/
 class DrawingInfo extends Removable {
-	private static inline final MAX_PLAYERS:Int = 4;
+	private static inline final MAX_PLAYERS:Int = 12;
 
 	private var art:Null<Sprite>;
 	private var info1:Null<DisplayObjectContainer>;
