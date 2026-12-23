@@ -22,7 +22,7 @@ import pr2.util.DisplayUtil;
 	Port of Flash `gameplay.DrawingInfo`: drawing-readiness rows and finish table.
 **/
 class DrawingInfo extends Removable {
-	private static inline final MAX_PLAYERS:Int = 4;
+	private static inline final MAX_PLAYERS:Int = 12;
 
 	private var art:Null<Sprite>;
 	private var info1:Null<DisplayObjectContainer>;
@@ -38,6 +38,8 @@ class DrawingInfo extends Removable {
 	private var localTimeHoverContent:String = "";
 	private var localTimeBox:Null<TextField>;
 	private var drawingFrame:Int = 0;
+	private var serverTimes:Array<String> = [];
+	private var ghostTimes:Array<{name:String, frames:Int, color:Int}> = [];
 
 	public function new(?commandHandler:CommandHandler, gameMode:String = "race", courseId:Int = 0, ?framesPlaying:Void->Int, ?frameRate:Void->Float,
 			?submitKongStat:String->String->Void) {
@@ -173,8 +175,16 @@ class DrawingInfo extends Removable {
 		return anim.first != null && anim.second != null && anim.first.visible && anim.second.visible;
 	}
 
+	/** Adds a ghost to the finish table. Call in the order the ghosts finish. **/
+	public function addGhostFinish(name:String, frames:Int, color:Int):Void {
+		ghostTimes.push({name: name, frames: frames, color: color});
+		finishRace(serverTimes);
+	}
+
 	public function finishRace(args:Array<String>):Void {
+		serverTimes = args;
 		clear();
+		var ghosts = ghostTimes.copy();
 		var row = 0;
 		var key = 0;
 		while (key + 1 < args.length && row < MAX_PLAYERS) {
@@ -189,6 +199,10 @@ class DrawingInfo extends Removable {
 			if (isLocal && time != "forfeit") {
 				maybeSubmitKongStat(time);
 			}
+			// Ghosts that crossed the line before the player go above them.
+			while (ghosts.length > 0 && row < MAX_PLAYERS - 1 && (time == "forfeit" || ghosts[0].frames < framesPlaying())) {
+				showGhostTime(row++, ghosts.shift());
+			}
 			var text = formatFinishTime(time, drawing, stillHere);
 			setName(row, name);
 			if (drawing) {
@@ -202,6 +216,9 @@ class DrawingInfo extends Removable {
 			}
 			row++;
 			key += 4;
+		}
+		while (ghosts.length > 0 && row < MAX_PLAYERS) {
+			showGhostTime(row++, ghosts.shift());
 		}
 		while (row < MAX_PLAYERS) {
 			setTime(row, "");
@@ -241,9 +258,16 @@ class DrawingInfo extends Removable {
 		finishRace(args);
 	}
 
-	private function setName(tempID:Int, value:String):Void {
+	private function showGhostTime(row:Int, ghost:{name:String, frames:Int, color:Int}):Void {
+		setName(row, ghost.name, ghost.color);
+		setTime(row, Data.formatTime(ghost.frames / frameRate(), "decimal"));
+	}
+
+	private function setName(tempID:Int, value:String, color:Int = 0x000000):Void {
 		setFieldText(info1, "nameBox" + tempID, value);
 		setFieldText(info2, "nameBox" + tempID, value);
+		var field = LobbyArt.directText(info1, "nameBox" + tempID);
+		if (field != null) field.textColor = color;
 	}
 
 	private function setTime(tempID:Int, value:String):Void {

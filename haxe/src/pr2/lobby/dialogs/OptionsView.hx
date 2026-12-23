@@ -1,12 +1,8 @@
 package pr2.lobby.dialogs;
 
-import openfl.display.Sprite;
 import openfl.display.DisplayObject;
 import openfl.display.Graphics;
 import openfl.display.Bitmap;
-import openfl.display.GradientType;
-import openfl.display.SpreadMethod;
-import openfl.display.InterpolationMethod;
 import openfl.geom.Matrix;
 import openfl.text.TextField;
 import openfl.text.TextFieldType;
@@ -19,6 +15,7 @@ import pr2.assets.NativeAssets;
 import pr2.ui.controls.ControlSkin;
 import pr2.ui.controls.ControlState;
 import pr2.ui.controls.GameButton;
+import pr2.ui.controls.GameCheckBox;
 import pr2.ui.controls.GameSlider;
 import pr2.ui.view.NativeView;
 
@@ -26,6 +23,9 @@ import pr2.ui.view.NativeView;
 class OptionsView extends NativeView {
 	public final panel:DisplayObject;
 	public final title:TextField;
+	public final artCheck:GameCheckBox;
+	public final filterCheck:GameCheckBox;
+	public final ghostsCheck:GameCheckBox;
 
 	public function new() {
 		super();
@@ -39,8 +39,6 @@ class OptionsView extends NativeView {
 		// complete asset to preserve the slightly translucent Flash result.
 		panel.alpha = 0.901960784313726;
 		addChild(panel);
-		highlight("artHighlight", -93.05, -71.5);
-		highlight("filterHighlight", -28.15, -71.5);
 		componentButton("close_bt", "Close", -50, 106.5, 100);
 		label("↑", null, -68.75, -2.8, 16, 14.6, 12, false, TextFormatAlign.CENTER);
 		input("wasdUp", -68.75, 14.5);
@@ -68,12 +66,9 @@ class OptionsView extends NativeView {
 		label("sounds", null, 71.25, -104.5, 42.5, 14.55, 12, false, TextFormatAlign.CENTER);
 		slider("soundSlider", 98.3, -67.5);
 		slider("musicSlider", 45.45, -67.5);
-		componentButton("filterOff_bt", "Off", -52.9, -54.5, 50);
-		label("swear filter", null, -63.4, -104.5, 69.05, 14.55, 12, false, TextFormatAlign.CENTER);
-		componentButton("filterOn_bt", "On", -52.9, -82.45, 50);
-		label("art", "artLabel", -106.2, -104.5, 26, 14.55, 12, false, TextFormatAlign.CENTER);
-		componentButton("artOff_bt", "Off", -118.2, -54.5, 50);
-		componentButton("artOn_bt", "On", -118.2, -82.45, 50);
+		artCheck = checkBox("art", -100);
+		filterCheck = checkBox("swear filter", -76);
+		ghostsCheck = checkBox("ghosts", -52);
 		title = label("-- Options --", null, -53, -133, 106, 17.05, 14, true, TextFormatAlign.CENTER);
 	}
 
@@ -89,22 +84,13 @@ class OptionsView extends NativeView {
 		addChild(control);
 	}
 
-	private function highlight(name:String, x:Float, y:Float):Void {
-		var highlight = new Sprite();
-		highlight.name = name;
-		highlight.graphics.beginGradientFill(GradientType.LINEAR, [0x89BFF5, 0xFFFFFF, 0x7A6FE6], [1, 1, 1], [0, 125, 255],
-			new Matrix(0, 0.01708984375, -0.0113677978515625, 0, -0.05, 0), SpreadMethod.PAD, InterpolationMethod.RGB, 0);
-		highlight.graphics.drawRoundRect(-33.05, -13, 66.1, 26, 7, 7);
-		highlight.graphics.endFill();
-		highlight.graphics.beginGradientFill(GradientType.LINEAR, [0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF], [1, 0, 0, 1], [0, 48, 216, 255],
-			new Matrix(-0.0341949462890625, 0, 0, -0.015869140625, 0, 0), SpreadMethod.PAD, InterpolationMethod.RGB, 0);
-		highlight.graphics.drawRoundRect(-33.05, -13, 66.1, 26, 7, 7);
-		highlight.graphics.endFill();
-		highlight.x = x;
-		highlight.y = y;
-		highlight.scaleX = 0.90771484375;
-		highlight.scaleY = 1.0191650390625;
-		addChild(highlight);
+	private function checkBox(value:String, y:Float):GameCheckBox {
+		var control = ownControl(new GameCheckBox(value));
+		control.x = -112;
+		control.y = y;
+		control.setSize(100, 18);
+		addChild(control);
+		return control;
 	}
 
 	private function componentButton(name:String, value:String, x:Float, y:Float, width:Float):Void {

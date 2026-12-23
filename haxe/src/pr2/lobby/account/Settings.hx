@@ -7,6 +7,7 @@ class Settings {
 	public static inline var SOUND_VOLUME:String = "soundLevel";
 	public static inline var DRAW_ART:String = "drawArt";
 	public static inline var FILTER_SWEARS:String = "filterSwears";
+	public static inline var SHOW_GHOSTS:String = "showGhosts";
 	public static inline var ALTERNATE_CONTROLS:String = "altCtrl";
 	public static inline var LE_TEST_STATS:String = "leTestStats";
 	public static inline var LE_TEST_HAT:String = "leTestHat";
@@ -19,6 +20,7 @@ class Settings {
 	public static var soundLevel:Int = 100;
 	public static var drawArt:Bool = true;
 	public static var filterSwears:Bool = true;
+	public static var showGhosts:Bool = true;
 	public static var altCtrl:Dynamic = cloneObject(DEFAULT_ALT_CONTROLS);
 	public static var leTestStats:Dynamic = cloneObject(DEFAULT_LE_TEST_STATS);
 	public static var leTestHat:Int = 2;
@@ -31,6 +33,7 @@ class Settings {
 		SOUND_VOLUME,
 		DRAW_ART,
 		FILTER_SWEARS,
+		SHOW_GHOSTS,
 		ALTERNATE_CONTROLS,
 		LE_TEST_STATS,
 		LE_TEST_HAT,
@@ -225,6 +228,7 @@ class Settings {
 			case SOUND_VOLUME: soundLevel;
 			case DRAW_ART: drawArt;
 			case FILTER_SWEARS: filterSwears;
+			case SHOW_GHOSTS: showGhosts;
 			case ALTERNATE_CONTROLS: altCtrl;
 			case LE_TEST_STATS: leTestStats;
 			case LE_TEST_HAT: leTestHat;
@@ -246,6 +250,8 @@ class Settings {
 				drawArt = value;
 			case FILTER_SWEARS:
 				filterSwears = value;
+			case SHOW_GHOSTS:
+				showGhosts = value;
 			case ALTERNATE_CONTROLS:
 				altCtrl = value;
 			case LE_TEST_STATS:
@@ -300,6 +306,7 @@ class Settings {
 		soundLevel = 100;
 		drawArt = true;
 		filterSwears = true;
+		showGhosts = true;
 		altCtrl = cloneObject(DEFAULT_ALT_CONTROLS);
 		leTestStats = cloneObject(DEFAULT_LE_TEST_STATS);
 		leTestHat = 2;

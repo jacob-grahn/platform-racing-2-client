@@ -31,7 +31,7 @@ class OptionsPopupTest {
 		pr2.DeterministicTestMode.runTest("OptionsPopupTest.testAccountButtonStacks", testAccountButtonStacks);
 		if (pr2.DeterministicTestMode.finishSmokeSuite("OptionsPopupTest")) return;
 		pr2.DeterministicTestMode.runTest("OptionsPopupTest.testGuildLeaveFlow", testGuildLeaveFlow);
-		pr2.DeterministicTestMode.runTest("OptionsPopupTest.testArtLabelIsStatic", testArtLabelIsStatic);
+		pr2.DeterministicTestMode.runTest("OptionsPopupTest.testCheckBoxesLoadAndSave", testCheckBoxesLoadAndSave);
 		pr2.DeterministicTestMode.runTest("OptionsPopupTest.testHoverPopups", testHoverPopups);
 		pr2.DeterministicTestMode.runTest("OptionsPopupTest.testSoundSliderRelease", testSoundSliderRelease);
 		pr2.DeterministicTestMode.runTest("OptionsPopupTest.testSongsMenuSingleton", testSongsMenuSingleton);
@@ -52,9 +52,6 @@ class OptionsPopupTest {
 		assertNear(1.51835632324219, view.panel.scaleY, 0.000001, "options ShadowBG keeps XFL vertical scale");
 		assertNear(0.901960784313726, view.panel.alpha, 0.000001, "options ShadowBG keeps authored translucent alpha");
 		assertEquals("-- Options --", view.title.text, "options title keeps exact authored copy");
-		var artLabel = LobbyArt.text(popup, "artLabel");
-		assertNear(-106.2, artLabel.x, 0.000001, "static art label keeps XFL X");
-		assertNear(-104.5, artLabel.y, 0.000001, "static art label keeps XFL Y");
 		assertEquals(null, DisplayUtil.findByName(popup, "art_bt"), "art quality button is removed");
 
 		var music = slider(popup, "musicSlider");
@@ -70,8 +67,6 @@ class OptionsPopupTest {
 		music.value = 0;
 		assertNear(95, music.thumbLocalXForTests(), 0.000001, "vertical music slider puts zero percent at the bottom");
 		music.value = 35;
-		assertNear(-118.2, DisplayUtil.findByName(popup, "artOn_bt").x, 0.000001, "art On keeps XFL X");
-		assertNear(-82.45, DisplayUtil.findByName(popup, "artOn_bt").y, 0.000001, "art On keeps XFL Y");
 		assertNear(-68.75, LobbyArt.text(popup, "wasdUp").x, 0.000001, "alternate Up field keeps XFL X");
 		assertNear(14.5, LobbyArt.text(popup, "wasdUp").y, 0.000001, "alternate Up field keeps XFL Y");
 		for (name in ["wasdUp", "wasdRight", "wasdDown", "wasdLeft", "wasdItem"]) {
@@ -88,11 +83,7 @@ class OptionsPopupTest {
 		assertEquals(60, Settings.musicLevel, "music changes persist immediately at authored five-point snap interval");
 		assertEquals(20, Settings.soundLevel, "sound changes persist immediately at authored five-point snap interval");
 
-		click(popup, "filterOff_bt");
-		click(popup, "artOff_bt");
-		assertEquals(-43.5, DisplayUtil.findByName(popup, "filterHighlight").y, "filter off moves authored highlight");
-
-		click(popup, "artOn_bt");
+		view.filterCheck.activate();
 		click(popup, "music_bt");
 		var songs = OptionsSongsMenu.instance;
 		assertNotNull(songs, "music button opens songs singleton");
@@ -204,22 +195,21 @@ class OptionsPopupTest {
 		closeAll();
 	}
 
-	private static function testArtLabelIsStatic():Void {
-		LobbySession.group = 1;
-		LobbySession.guildId = 0;
-		LobbySession.guildOwner = false;
-		Settings.setValue(Settings.DRAW_ART, true);
-		var enabled = new OptionsPopup();
-		assertEquals(true, DisplayUtil.findByName(enabled, "artLabel").visible, "enabled art shows the static label");
-		assertEquals(null, DisplayUtil.findByName(enabled, "art_bt"), "enabled art has no quality button");
-		enabled.remove();
-
-		Settings.setValue(Settings.DRAW_ART, false);
-		var disabled = new OptionsPopup();
-		assertEquals(true, DisplayUtil.findByName(disabled, "artLabel").visible, "disabled art keeps the static label");
-		assertEquals(null, DisplayUtil.findByName(disabled, "art_bt"), "disabled art has no quality button");
-		disabled.remove();
-		Settings.setValue(Settings.DRAW_ART, true);
+	private static function testCheckBoxesLoadAndSave():Void {
+		for (setting in [Settings.DRAW_ART, Settings.FILTER_SWEARS, Settings.SHOW_GHOSTS]) {
+			for (value in [true, false]) {
+				Settings.setValue(setting, value);
+				var popup = new OptionsPopup();
+				var view = optionsView(popup);
+				var check = setting == Settings.DRAW_ART ? view.artCheck : setting == Settings.FILTER_SWEARS ? view.filterCheck : view.ghostsCheck;
+				assertEquals(value, check.selected, setting + " checkbox shows the saved value");
+				check.activate();
+				assertEquals(!value, Settings.getValue(setting, value), setting + " checkbox saves when clicked");
+				popup.remove();
+				assertEquals(!value, Settings.getValue(setting, value), setting + " choice survives closing the popup");
+			}
+			Settings.setValue(setting, true);
+		}
 		closeAll();
 	}
 
