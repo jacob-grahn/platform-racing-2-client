@@ -69,7 +69,12 @@ class GhostCharacter extends RemoteCharacter {
 		while (nextChange < run.changes.length && run.changes[nextChange].frame <= frame) {
 			var change = run.changes[nextChange];
 			if (change.field == "hats") {
-				setHats([for (number in change.value.split("_")) Std.parseInt(number)]);
+				var hats:Array<Int> = [for (number in change.value.split("_")) Std.parseInt(number)];
+				for (slot in 0...4) {
+					hats[slot * 3 + 1] = color;
+					hats[slot * 3 + 2] = -1;
+				}
+				setHats(hats);
 			} else {
 				Reflect.setField(update, change.field, change.value);
 			}
