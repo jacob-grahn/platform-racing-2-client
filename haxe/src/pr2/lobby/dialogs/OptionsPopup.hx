@@ -58,8 +58,6 @@ class OptionsPopup extends Popup {
 		bind("filterOff_bt", function() setFilter(false));
 		bind("artOn_bt", function() setDrawArt(true));
 		bind("artOff_bt", function() setDrawArt(false));
-		art.ghostsCheck.selected = Settings.getValue(Settings.SHOW_GHOSTS, true);
-		art.ghostsCheck.onChange = OptionsSettings.setShowGhosts;
 		bind("music_bt", toggleSongsMenu);
 		bindHover("music_bt", hoverMusic, hoverOut);
 		bind("close_bt", startFadeOut);
