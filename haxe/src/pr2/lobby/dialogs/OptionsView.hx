@@ -19,6 +19,7 @@ import pr2.assets.NativeAssets;
 import pr2.ui.controls.ControlSkin;
 import pr2.ui.controls.ControlState;
 import pr2.ui.controls.GameButton;
+import pr2.ui.controls.GameCheckBox;
 import pr2.ui.controls.GameSlider;
 import pr2.ui.view.NativeView;
 
@@ -26,6 +27,7 @@ import pr2.ui.view.NativeView;
 class OptionsView extends NativeView {
 	public final panel:DisplayObject;
 	public final title:TextField;
+	public final ghostsCheck:GameCheckBox;
 
 	public function new() {
 		super();
@@ -74,6 +76,11 @@ class OptionsView extends NativeView {
 		label("art", "artLabel", -106.2, -104.5, 26, 14.55, 12, false, TextFormatAlign.CENTER);
 		componentButton("artOff_bt", "Off", -118.2, -54.5, 50);
 		componentButton("artOn_bt", "On", -118.2, -82.45, 50);
+		ghostsCheck = ownControl(new GameCheckBox("race ghosts"));
+		ghostsCheck.x = -118;
+		ghostsCheck.y = 92;
+		ghostsCheck.setSize(85, 16);
+		addChild(ghostsCheck);
 		title = label("-- Options --", null, -53, -133, 106, 17.05, 14, true, TextFormatAlign.CENTER);
 	}
 

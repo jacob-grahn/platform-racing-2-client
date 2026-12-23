@@ -28,6 +28,7 @@ import pr2.effects.FollowFadeEffect;
 import pr2.gameplay.GameCommandShell.LocalCharacterInit;
 import pr2.gameplay.GameCommandShell.RemoteCharacterInit;
 import pr2.gameplay.SpecialEvent.PlaceArtifactRequest;
+import pr2.gameplay.ghost.GhostRace;
 import pr2.gameplay.player.BlockVisualEvent;
 import pr2.gameplay.player.BlockVisualEvent.BlockVisualEventKind;
 import pr2.gameplay.player.LocalPlayerState;
@@ -108,6 +109,7 @@ class Course extends Sprite {
 	private var player:LocalCharacter;
 	private var camera:CameraFollow;
 	private var snakeManager:SnakeManager;
+	private var ghostRace:Null<GhostRace>;
 	private var remoteBlockActivation:RemoteBlockActivation;
 	private final localPresentationPose:PresentationPose = new PresentationPose();
 	private final cameraPresentationPose:CameraPresentationPose = new CameraPresentationPose();
@@ -590,6 +592,13 @@ class Course extends Sprite {
 			timer.init();
 		}
 		toggleSpectatePossible(false);
+		if (ghostRace != null) {
+			ghostRace.remove();
+			ghostRace = null;
+		}
+		if (!offlineMode && config.gameMode == "race" && config.levelId > 0) {
+			ghostRace = new GhostRace(this);
+		}
 		raceStarted = false;
 		countdown = new Countdown(onCountdownFinish);
 		// CountdownGraphic's art is registered on its own origin, so anchor it at
@@ -1002,7 +1011,9 @@ class Course extends Sprite {
 			player.x = state.x;
 			player.y = state.y;
 			localCharacter.emitNetworkUpdate(state.touchedBlockType == "water" ? "backBackground" : "frontBackground");
+			if (ghostRace != null) ghostRace.record(state);
 		}
+		if (raceStarted && ghostRace != null) ghostRace.step();
 		finishLocalPresentationPoseCapture(state, localPhysicsStepped && !state.finished);
 		updatePlayerDisplay();
 		emitLocalItemEffect(state);
@@ -1145,6 +1156,7 @@ class Course extends Sprite {
 	}
 
 	private function renderRemotePresentationFrames():Void {
+		if (ghostRace != null) ghostRace.renderPresentationFrame();
 		if (playerArray == null) return;
 		for (index in 0...playerArray.length) {
 			var character = Std.downcast(playerArray[index], RemoteCharacter);
@@ -1352,6 +1364,7 @@ class Course extends Sprite {
 		}
 		if (localCharacter != null) {
 			localCharacter.emitFinishRace(finishId, finishX, finishY);
+			if (ghostRace != null && state.finishBlockId != null) ghostRace.finish();
 			if (config.gameMode != "hat") {
 				localCharacter.beginRemove();
 			}
@@ -1778,6 +1791,10 @@ class Course extends Sprite {
 		FrameClock.resetCurrentPresentationPhase();
 		invalidateLocalPresentationPose();
 		cameraPresentationPose.clear();
+		if (ghostRace != null) {
+			ghostRace.remove();
+			ghostRace = null;
+		}
 		removeEventListener(Event.ADDED_TO_STAGE, onAddedToStage);
 		removeEventListener(Event.REMOVED_FROM_STAGE, onRemovedFromStage);
 		removeEventListener(Event.ENTER_FRAME, onEnterFrame);
