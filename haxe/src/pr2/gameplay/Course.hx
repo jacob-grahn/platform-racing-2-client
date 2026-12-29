@@ -542,6 +542,22 @@ class Course extends Sprite {
 		}
 	}
 
+	/**
+		Ends the local player's race without a finish block (quit, time up, or
+		ended by the server): stops their controls, fades them out, and frees the
+		camera. Port of the course half of Flash `Game.markPlayerDone`.
+	**/
+	public function stopLocalPlay():Void {
+		if (localFinishHandled) return;
+		localFinishHandled = true;
+		frameCounterActive = false;
+		if (localCharacter != null) {
+			localCharacter.beginRemove();
+		}
+		toggleSpectatePossible(true);
+		toggleKeyScroll(true);
+	}
+
 	public function isDonePlaying():Bool {
 		return localFinishHandled || raceEnded;
 	}
@@ -589,7 +605,7 @@ class Course extends Sprite {
 		if (timer != null) {
 			timer.init();
 		}
-		toggleSpectatePossible(false);
+		if (!localFinishHandled) toggleSpectatePossible(false);
 		raceStarted = false;
 		countdown = new Countdown(onCountdownFinish);
 		// CountdownGraphic's art is registered on its own origin, so anchor it at

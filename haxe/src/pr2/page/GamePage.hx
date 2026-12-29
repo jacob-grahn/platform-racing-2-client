@@ -716,6 +716,7 @@ class GamePage extends Page implements GameCommandDelegate {
 
 	private function markPlayerDone():Void {
 		playerDone = true;
+		if (course != null) course.stopLocalPlay();
 		hud.setDone();
 	}
 
