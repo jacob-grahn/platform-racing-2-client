@@ -1,7 +1,6 @@
 package pr2.page;
 
 import openfl.display.DisplayObject;
-import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.events.KeyboardEvent;
@@ -60,7 +59,6 @@ class GamePage extends Page implements GameCommandDelegate {
 	private var resultOutcome:String = "Race complete";
 	private var finishedPageAssets:Null<ResultsAssets>;
 	private var warmupHost:Null<Sprite>;
-	private var warmupCover:Null<Shape>;
 	private var warmupStep:Int = -1;
 	private var warmupWaitForFirstRender:Bool = false;
 	private var playerDone:Bool = false;
@@ -102,7 +100,7 @@ class GamePage extends Page implements GameCommandDelegate {
 
 	override public function initialize():Void {
 		AudioManager.leaveMenu();
-		createLoadingText('Loading...');
+		createLoadingText("Loading...");
 
 		quitButton = hud.quitButton;
 		addChild(hud);
@@ -174,33 +172,24 @@ class GamePage extends Page implements GameCommandDelegate {
 	}
 
 	/**
-		Render the results screen behind the loading screen, one asset group per
-		frame. Reusing these exact instances avoids paying their first-render cost
-		when the race ends.
+		Show the level right away, then render the results screen behind it, one
+		asset group per frame. Reusing these exact instances avoids paying their
+		first-render cost when the race ends.
 	**/
 	private function prepareGameplayAssets():Void {
 		if (course == null) return;
+		mountCourse();
 		finishedPageAssets = pr2.app.ScreenFactory.resultAssets(levelId);
 
-		// Headless deterministic tests do not have a renderer to warm. Keep their
-		// synchronous mount behavior and let FinishedPage finish lazy preparation.
-		if (stage == null) {
-			mountCourse();
-			return;
-		}
+		// Headless deterministic tests have no renderer to warm, and mobile has no
+		// classic results assets.
+		if (stage == null || finishedPageAssets == null) return;
 
+		// Index 0 is behind the course, whose opaque background hides the warmup.
 		warmupHost = new Sprite();
 		warmupHost.x = Constants.STAGE_WIDTH / 2;
 		warmupHost.y = Constants.STAGE_HEIGHT / 2;
 		addChildAt(warmupHost, 0);
-
-		// OpenFL still renders the display objects below this opaque cover, while
-		// the player continues to see the ordinary loading state.
-		warmupCover = new Shape();
-		warmupCover.graphics.beginFill(0x000000);
-		warmupCover.graphics.drawRect(0, 0, Constants.STAGE_WIDTH, Constants.STAGE_HEIGHT);
-		warmupCover.graphics.endFill();
-		addChildAt(warmupCover, 1);
 
 		warmupStep = 0;
 		warmupWaitForFirstRender = true;
@@ -237,7 +226,6 @@ class GamePage extends Page implements GameCommandDelegate {
 			// Warmup is an optimization. If a renderer/backend cannot perform it,
 			// preserve the normal lazy construction path and start the race.
 			cancelGameplayWarmup(true);
-			mountCourse();
 		}
 	}
 
@@ -258,10 +246,7 @@ class GamePage extends Page implements GameCommandDelegate {
 		clearWarmupHost();
 		if (warmupHost != null && warmupHost.parent != null) warmupHost.parent.removeChild(warmupHost);
 		warmupHost = null;
-		if (warmupCover != null && warmupCover.parent != null) warmupCover.parent.removeChild(warmupCover);
-		warmupCover = null;
 		warmupStep = -1;
-		mountCourse();
 	}
 
 	private function cancelGameplayWarmup(disposeFinishedAssets:Bool):Void {
@@ -269,8 +254,6 @@ class GamePage extends Page implements GameCommandDelegate {
 		clearWarmupHost();
 		if (warmupHost != null && warmupHost.parent != null) warmupHost.parent.removeChild(warmupHost);
 		warmupHost = null;
-		if (warmupCover != null && warmupCover.parent != null) warmupCover.parent.removeChild(warmupCover);
-		warmupCover = null;
 		warmupStep = -1;
 		warmupWaitForFirstRender = false;
 		if (disposeFinishedAssets && finishedPageAssets != null) {
