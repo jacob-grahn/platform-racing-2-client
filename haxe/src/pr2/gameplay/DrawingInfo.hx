@@ -39,7 +39,7 @@ class DrawingInfo extends Removable {
 	private var localTimeBox:Null<TextField>;
 	private var drawingFrame:Int = 0;
 	private var serverTimes:Array<String> = [];
-	private var ghostTimes:Array<{name:String, frames:Int, color:Int}> = [];
+	private var ghostTimes:Array<{name:String, frames:Int}> = [];
 
 	public function new(?commandHandler:CommandHandler, gameMode:String = "race", courseId:Int = 0, ?framesPlaying:Void->Int, ?frameRate:Void->Float,
 			?submitKongStat:String->String->Void) {
@@ -176,8 +176,8 @@ class DrawingInfo extends Removable {
 	}
 
 	/** Adds a ghost to the finish table. Call in the order the ghosts finish. **/
-	public function addGhostFinish(name:String, frames:Int, color:Int):Void {
-		ghostTimes.push({name: name, frames: frames, color: color});
+	public function addGhostFinish(name:String, frames:Int):Void {
+		ghostTimes.push({name: name, frames: frames});
 		finishRace(serverTimes);
 	}
 
@@ -258,16 +258,14 @@ class DrawingInfo extends Removable {
 		finishRace(args);
 	}
 
-	private function showGhostTime(row:Int, ghost:{name:String, frames:Int, color:Int}):Void {
-		setName(row, ghost.name, ghost.color);
+	private function showGhostTime(row:Int, ghost:{name:String, frames:Int}):Void {
+		setName(row, ghost.name);
 		setTime(row, Data.formatTime(ghost.frames / frameRate(), "decimal"));
 	}
 
-	private function setName(tempID:Int, value:String, color:Int = 0x000000):Void {
+	private function setName(tempID:Int, value:String):Void {
 		setFieldText(info1, "nameBox" + tempID, value);
 		setFieldText(info2, "nameBox" + tempID, value);
-		var field = LobbyArt.directText(info1, "nameBox" + tempID);
-		if (field != null) field.textColor = color;
 	}
 
 	private function setTime(tempID:Int, value:String):Void {

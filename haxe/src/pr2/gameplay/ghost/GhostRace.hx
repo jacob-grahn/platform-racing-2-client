@@ -29,7 +29,12 @@ class GhostRace {
 		var levelId = Std.int(course.config.levelId);
 		var version = course.data.version;
 		url = '/ghosts/$levelId/$version';
-		run = new GhostRun(levelId, version, LobbySession.userName == "" ? "Guest" : LobbySession.userName);
+		var player = course.localCharacter;
+		run = new GhostRun(levelId, version, LobbySession.userName == "" ? "Guest" : LobbySession.userName, [
+			player.hat1Color, player.headColor, player.bodyColor, player.feetColor,
+			player.hat1Color2, player.headColor2, player.bodyColor2, player.feetColor2,
+			player.hat1, player.head, player.body, player.feet
+		]);
 		load();
 	}
 
@@ -61,7 +66,7 @@ class GhostRace {
 			ghost.showFrame(frame);
 			if (frame == ghost.run.frames) {
 				// Official race times include the countdown, so ghost times do too.
-				course.drawingInfo.addGhostFinish(ghost.run.player, countdownFrames + ghost.run.frames - 1, ghost.color);
+				course.drawingInfo.addGhostFinish(ghost.run.player, countdownFrames + ghost.run.frames - 1);
 			}
 		}
 		frame++;

@@ -11,6 +11,12 @@ class GhostRun {
 	public final levelId:Int;
 	public final version:Int;
 	public final player:String;
+
+	/**
+		Shows the player's set (hat, head, body, feet + colors + epic colors + part IDs)
+	**/
+	public final customize:Array<Int>;
+
 	public final xs:Array<Int> = [];
 	public final ys:Array<Int> = [];
 	public final changes:Array<{frame:Int, field:String, value:String}> = [];
@@ -18,10 +24,11 @@ class GhostRun {
 
 	private final latest:Map<String, String> = new Map();
 
-	public function new(levelId:Int, version:Int, player:String) {
+	public function new(levelId:Int, version:Int, player:String, customize:Array<Int>) {
 		this.levelId = levelId;
 		this.version = version;
 		this.player = player;
+		this.customize = customize;
 	}
 
 	public function addFrame(x:Float, y:Float):Void {
@@ -61,6 +68,7 @@ class GhostRun {
 			"level_id=" + levelId,
 			"version=" + version,
 			"player=" + ~/[\r\n]/g.replace(player, " "),
+			"customize=" + customize.join("`"),
 			"frames=" + frames,
 			"steps=" + steps.join(";"),
 			"changes=" + [for (c in changes) '${c.frame},${c.field},${c.value}'].join(";")
@@ -74,9 +82,12 @@ class GhostRun {
 			var equals = line.indexOf("=");
 			if (equals > 0) fields.set(line.substr(0, equals), StringTools.rtrim(line.substr(equals + 1)));
 		}
-		if (fields.get("pr2ghost") != FORMAT || !fields.exists("steps")) return null;
+		if (fields.get("pr2ghost") != FORMAT || !fields.exists("steps") || !fields.exists("customize")) return null;
 
-		var run = new GhostRun(intOf(fields.get("level_id")), intOf(fields.get("version")), fields.get("player"));
+		var customize = [for (number in fields.get("customize").split("`")) intOf(number)];
+		if (customize.length != 12) return null;
+
+		var run = new GhostRun(intOf(fields.get("level_id")), intOf(fields.get("version")), fields.get("player"), customize);
 		var x = 0;
 		var y = 0;
 		for (step in fields.get("steps").split(";")) {
