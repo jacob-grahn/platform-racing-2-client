@@ -1,7 +1,6 @@
 package pr2.page;
 
 import openfl.display.DisplayObject;
-import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.events.KeyboardEvent;
@@ -20,7 +19,6 @@ import pr2.gameplay.GameCommandShell.GameCommandDelegate;
 import pr2.gameplay.GameCommandShell.LocalCharacterInit;
 import pr2.gameplay.GameCommandShell.RemoteCharacterInit;
 import pr2.gameplay.HappyHour;
-import pr2.gameplay.ItemDisplay;
 import pr2.gameplay.LevelConfig;
 import pr2.gameplay.LevelEntry;
 import pr2.gameplay.LuxPopup;
@@ -61,13 +59,8 @@ class GamePage extends Page implements GameCommandDelegate {
 	private var resultOutcome:String = "Race complete";
 	private var finishedPageAssets:Null<ResultsAssets>;
 	private var warmupHost:Null<Sprite>;
-	private var warmupCover:Null<Shape>;
 	private var warmupStep:Int = -1;
 	private var warmupWaitForFirstRender:Bool = false;
-	private var warmupItemIndex:Int = -1;
-	private var warmupCharacterViewIndex:Int = -1;
-	private var warmupCharacterViewX:Float = 0;
-	private var warmupCharacterViewY:Float = 0;
 	private var playerDone:Bool = false;
 	private var pendingLocalInit:Null<LocalCharacterInit>;
 	private var pendingRemoteInits:Array<RemoteCharacterInit> = [];
@@ -107,7 +100,7 @@ class GamePage extends Page implements GameCommandDelegate {
 
 	override public function initialize():Void {
 		AudioManager.leaveMenu();
-		createLoadingText('Loading level $levelId...');
+		createLoadingText("Loading...");
 
 		quitButton = hud.quitButton;
 		addChild(hud);
@@ -179,49 +172,25 @@ class GamePage extends Page implements GameCommandDelegate {
 	}
 
 	/**
-		Render cold gameplay UI behind the loading screen, one asset group per
-		frame. Reusing these exact instances avoids paying their first-render cost
-		when an item is awarded or the race ends.
+		Show the level right away, then render the results screen behind it, one
+		asset group per frame. Reusing these exact instances avoids paying their
+		first-render cost when the race ends.
 	**/
 	private function prepareGameplayAssets():Void {
 		if (course == null) return;
+		mountCourse();
 		finishedPageAssets = pr2.app.ScreenFactory.resultAssets(levelId);
 
-		// Headless deterministic tests do not have a renderer to warm. Keep their
-		// synchronous mount behavior and let FinishedPage finish lazy preparation.
-		if (stage == null) {
-			mountCourse();
-			return;
-		}
+		// Headless deterministic tests have no renderer to warm, and mobile has no
+		// classic results assets.
+		if (stage == null || finishedPageAssets == null) return;
 
-		var item = course.itemDisplay;
-		warmupItemIndex = item.parent == course ? course.getChildIndex(item) : -1;
-		if (item.parent != null) item.parent.removeChild(item);
-
+		// Index 0 is behind the course, whose opaque background hides the warmup.
 		warmupHost = new Sprite();
 		warmupHost.x = Constants.STAGE_WIDTH / 2;
 		warmupHost.y = Constants.STAGE_HEIGHT / 2;
 		addChildAt(warmupHost, 0);
 
-		// OpenFL still renders the display objects below this opaque cover, while
-		// the player continues to see the ordinary loading state.
-		warmupCover = new Shape();
-		warmupCover.graphics.beginFill(0x000000);
-		warmupCover.graphics.drawRect(0, 0, Constants.STAGE_WIDTH, Constants.STAGE_HEIGHT);
-		warmupCover.graphics.endFill();
-		addChildAt(warmupCover, 1);
-
-		item.x = -Constants.STAGE_WIDTH / 2 + 5;
-		item.y = -Constants.STAGE_HEIGHT / 2 + 5;
-		item.setItemCode(1);
-		warmupHost.addChild(item);
-		var characterView = course.localCharacter.display;
-		warmupCharacterViewIndex = characterView.parent == course.localCharacter
-			? course.localCharacter.getChildIndex(characterView)
-			: -1;
-		warmupCharacterViewX = characterView.x;
-		warmupCharacterViewY = characterView.y;
-		if (characterView.parent != null) characterView.parent.removeChild(characterView);
 		warmupStep = 0;
 		warmupWaitForFirstRender = true;
 		addEventListener(Event.ENTER_FRAME, advanceGameplayWarmup);
@@ -238,36 +207,25 @@ class GamePage extends Page implements GameCommandDelegate {
 		}
 		try {
 			warmupStep++;
-			if (warmupStep < 10) {
-				course.itemDisplay.setItemCode(warmupStep + 1);
+			clearWarmupHost();
+			if (finishedPageAssets == null) {
+				finishGameplayWarmup();
 				return;
 			}
-
-			clearWarmupHost();
-			if (warmupStep >= 20 && finishedPageAssets == null) {
-				restoreWarmupCharacterView(); finishGameplayWarmup(); return;
-			}
 			switch (warmupStep) {
-				case 10:
-					restoreWarmupItemDisplay();
-					presentCharacterItem(1);
-				case 11, 12, 13, 14, 15, 16, 17, 18, 19:
-					presentCharacterItem(warmupStep - 9);
-				case 20:
-					restoreWarmupCharacterView();
+				case 1:
 					presentWarmupAsset(finishedPageAssets.prepareShell(), 0, 0);
-				case 21:
+				case 2:
 					presentWarmupAsset(finishedPageAssets.prepareRating(), 6, 87);
-				case 22:
+				case 3:
 					presentWarmupAsset(finishedPageAssets.prepareExpGain(), 0, 47);
-				default:
+					default:
 					finishGameplayWarmup();
 			}
 		} catch (_:Dynamic) {
 			// Warmup is an optimization. If a renderer/backend cannot perform it,
 			// preserve the normal lazy construction path and start the race.
 			cancelGameplayWarmup(true);
-			mountCourse();
 		}
 	}
 
@@ -283,59 +241,19 @@ class GamePage extends Page implements GameCommandDelegate {
 		while (warmupHost.numChildren > 0) warmupHost.removeChildAt(0);
 	}
 
-	private function presentCharacterItem(itemCode:Int):Void {
-		if (course == null || warmupHost == null) return;
-		var characterView = course.localCharacter.display;
-		characterView.setItemFrameName(ItemDisplay.itemNameFromCode(itemCode));
-		characterView.x = 0;
-		characterView.y = 0;
-		warmupHost.addChild(characterView);
-	}
-
-	private function restoreWarmupCharacterView():Void {
-		if (course == null || course.localCharacter == null || warmupCharacterViewIndex < 0) return;
-		var characterView = course.localCharacter.display;
-		if (characterView.parent != null) characterView.parent.removeChild(characterView);
-		characterView.setItemFrameName("None");
-		characterView.x = warmupCharacterViewX;
-		characterView.y = warmupCharacterViewY;
-		var index = Std.int(Math.min(warmupCharacterViewIndex, course.localCharacter.numChildren));
-		course.localCharacter.addChildAt(characterView, index);
-		warmupCharacterViewIndex = -1;
-	}
-
-	private function restoreWarmupItemDisplay():Void {
-		if (course == null || course.itemDisplay == null || warmupItemIndex < 0) return;
-		var item = course.itemDisplay;
-		if (item.parent != null) item.parent.removeChild(item);
-		item.setItemCode(0);
-		item.x = Course.ITEM_X;
-		item.y = Course.ITEM_Y;
-		var index = Std.int(Math.min(warmupItemIndex, course.numChildren));
-		course.addChildAt(item, index);
-		warmupItemIndex = -1;
-	}
-
 	private function finishGameplayWarmup():Void {
 		removeEventListener(Event.ENTER_FRAME, advanceGameplayWarmup);
 		clearWarmupHost();
 		if (warmupHost != null && warmupHost.parent != null) warmupHost.parent.removeChild(warmupHost);
 		warmupHost = null;
-		if (warmupCover != null && warmupCover.parent != null) warmupCover.parent.removeChild(warmupCover);
-		warmupCover = null;
 		warmupStep = -1;
-		mountCourse();
 	}
 
 	private function cancelGameplayWarmup(disposeFinishedAssets:Bool):Void {
 		removeEventListener(Event.ENTER_FRAME, advanceGameplayWarmup);
-		restoreWarmupItemDisplay();
-		restoreWarmupCharacterView();
 		clearWarmupHost();
 		if (warmupHost != null && warmupHost.parent != null) warmupHost.parent.removeChild(warmupHost);
 		warmupHost = null;
-		if (warmupCover != null && warmupCover.parent != null) warmupCover.parent.removeChild(warmupCover);
-		warmupCover = null;
 		warmupStep = -1;
 		warmupWaitForFirstRender = false;
 		if (disposeFinishedAssets && finishedPageAssets != null) {
