@@ -51,22 +51,23 @@ class SearchTab extends LevelListingPage {
 	private var seededMode:String;
 	private var firstRun:Bool = true;
 
+	/** Controls end at y = 91; the results scroll underneath them. */
+	private static inline var RESULTS_TOP:Float = 101;
+	/** The server returns 6 results per page and nothing new after page 17. */
+	private static inline var RESULTS_PER_PAGE:Int = 6;
+	private static inline var MAX_PAGES:Int = 17;
+
 	public function new(?query:String, ?searchMode:String) {
-		super("search", initialPage());
+		super("search", MAX_PAGES, RESULTS_PER_PAGE, RESULTS_TOP);
 		this.seededQuery = query != null ? query : "";
 		this.seededMode = searchMode != null ? searchMode : "user";
-	}
-
-	private static function initialPage():Int {
-		var remembered = Memory.getInt("coursePageNumsearch", 0);
-		return remembered != 0 ? remembered : 1;
 	}
 
 	override private function onInitialized():Void {
 		art = new SearchView();
 		art.x = 36;
 		art.y = 8;
-		addToListingHolder(art);
+		addChild(art);
 
 		searchBox = art.searchBox;
 		art.searchButton.onPress = doSearch;
@@ -95,6 +96,7 @@ class SearchTab extends LevelListingPage {
 		if (seededQuery != "" && searchBox != null) {
 			searchBox.text = seededQuery;
 			setSearchMode(seededMode);
+			forgetScroll();
 		}
 	}
 
@@ -123,7 +125,7 @@ class SearchTab extends LevelListingPage {
 				return;
 			case ResetToFirstPage:
 				firstRun = false;
-				setPageNum(1);
+				restart();
 				return;
 			case Send:
 		}
@@ -139,16 +141,18 @@ class SearchTab extends LevelListingPage {
 		hideLoading();
 		if (result.hashValid) {
 			renderCourses(result.levels);
+		} else {
+			endOfList();
 		}
 	}
 
-	private function onError(_:String):Void {
-		hideLoading();
+	private function onError(message:String):Void {
+		loadFailed(message);
 	}
 
 	private function doSearch():Void {
 		if (searchBox != null && searchBox.text != "") {
-			setPageNum(1);
+			restart();
 		}
 	}
 
@@ -182,10 +186,6 @@ class SearchTab extends LevelListingPage {
 		if (combo != null && index >= 0 && index < combo.length) {
 			combo.selectedIndex = index;
 		}
-	}
-
-	override private function onPageChanged(n:Int):Void {
-		Memory.set("coursePageNumsearch", n);
 	}
 
 	private function addComboCloseListener(combo:Null<GameSelect<Dynamic>>):Void {

@@ -123,6 +123,9 @@ class LobbyServicesTest {
 		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testLevelAccess", testLevelAccess);
 		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testLevelPassResponse", testLevelPassResponse);
 		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testLevelGridLayout", testLevelGridLayout);
+		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testScrollingList", testScrollingList);
+		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testScrollingListRestore", testScrollingListRestore);
+		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testScrollingListLoadsEverything", testScrollingListLoadsEverything);
 		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testLevelInfoParsing", testLevelInfoParsing);
 		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testSessionGuestMember", testSessionGuestMember);
 		pr2.DeterministicTestMode.runTest("LobbyServicesTest.testSocketRecording", testSocketRecording);
@@ -1425,33 +1428,8 @@ class LobbyServicesTest {
 		assertEquals(2, pr2.lobby.tabs.ListingTab.currentServerDayForTests(), "campaign day comes from login auth time");
 		LobbySession.server = new ServerInfo("127.0.0.1", 9160, 5, "Campaign Server", "open", 0, 0, false);
 		var campaign = new pr2.lobby.tabs.ListingTab("campaign");
-		assertEquals(2, campaign.getPageNum(), "campaign initial page uses session server id and auth day");
-		assertEquals(2, LobbySocket.campaignPage, "campaign socket cache tracks selected campaign page");
-
-		// Flash `LevelListing.initialize` restores `coursePageNum<mode>` over the page
-		// the constructor seeded, so a campaign page the player picked survives tab
-		// swaps and level exits instead of snapping back to the server's daily page.
-		var rememberedPages:Array<Int> = [];
-		pr2.lobby.tabs.ListingTab.fetchFactory = function(mode:String, page:Int, onResult:pr2.net.LevelListClient.LevelListResult->Void,
-				onError:String->Void) {
-			rememberedPages.push(page);
-			return new FakeAsyncListResource();
-		};
-		Memory.clear();
-		var picked = new pr2.lobby.tabs.ListingTab("campaign");
-		picked.initialize();
-		assertEquals(2, picked.getPageNum(), "campaign opens on the daily page when nothing is remembered");
-		picked.setPageNum(1);
-		assertEquals(1, Memory.getInt("coursePageNumcampaign"), "picking a campaign page remembers it");
-		picked.remove();
-		var reopened = new pr2.lobby.tabs.ListingTab("campaign");
-		reopened.initialize();
-		assertEquals(1, reopened.getPageNum(), "reopening campaign restores the remembered page");
-		assertEquals(2, LobbySocket.campaignPage, "daily campaign page still seeds the campaign info cache key");
-		assertEquals("2,1,1", rememberedPages.join(","), "restored campaign page drives the course request");
-		reopened.remove();
-		pr2.lobby.tabs.ListingTab.resetHooksForTests();
-		Memory.clear();
+		assertEquals(1, campaign.getPageNum(), "campaign list starts at the first campaign");
+		assertEquals(2, LobbySocket.campaignPage, "campaign socket cache still tracks the daily campaign page");
 		LobbySession.clear();
 
 		var freshLevels = [new CampaignLevelInfo(11, 1, "Fresh Campaign", "Tester", 0, 4, 10)];
@@ -1461,7 +1439,7 @@ class LobbyServicesTest {
 				onError:String->Void) {
 			freshCalls++;
 			assertEquals("campaign", mode, "fresh campaign fetch mode");
-			assertEquals(2, page, "fresh campaign fetch page");
+			assertEquals(1, page, "fresh campaign fetch page");
 			freshSuccess = onResult;
 			return new FakeAsyncListResource();
 		};
@@ -1470,13 +1448,9 @@ class LobbyServicesTest {
 		Memory.clear();
 		campaign = new pr2.lobby.tabs.ListingTab("campaign");
 		campaign.initialize();
-		var nav = campaign.pageNavigationForTests();
-		assertEquals(6, nav.pageCountForTests(), "campaign uses six-page vertical navigation");
-		assertEquals(328, Std.int(nav.x), "campaign page navigation x");
-		assertEquals(26, Std.int(nav.y), "campaign page navigation y");
 		assertEquals(1, freshCalls, "uncached campaign fetches once");
 		freshSuccess(new pr2.net.LevelListClient.LevelListResult(freshLevels, true));
-		assertEquals(freshLevels, Memory.get("campaignInfo2"), "fresh campaign response is cached by page");
+		assertEquals(freshLevels, Memory.get("campaignInfo1"), "fresh campaign response is cached by page");
 		assertEquals(1, campaign.levelItemCountForTests(), "fresh campaign response renders immediately");
 		campaign.remove();
 
@@ -1488,7 +1462,7 @@ class LobbyServicesTest {
 			return new FakeAsyncListResource();
 		};
 		Memory.clear();
-		Memory.set("campaignInfo2", cachedLevels);
+		Memory.set("campaignInfo1", cachedLevels);
 		campaign = new pr2.lobby.tabs.ListingTab("campaign");
 		campaign.initialize();
 		assertEquals(0, cachedCalls, "cached campaign info avoids a network request");
@@ -1526,12 +1500,11 @@ class LobbyServicesTest {
 		pr2.lobby.tabs.ListingTab.fetchFactory = function(mode:String, page:Int, onResult:pr2.net.LevelListClient.LevelListResult->Void,
 				onError:String->Void) {
 			assertEquals("best", mode, "lifecycle listing fetch mode");
-			assertEquals(4, page, "lifecycle listing fetch page");
+			assertEquals(1, page, "lifecycle listing fetch page");
 			lifecycleSuccess = onResult;
 			return new FakeAsyncListResource();
 		};
 		Memory.clear();
-		Memory.set("coursePageNumbest", 4);
 		SecureData.setNumber("userRank", 3);
 		LobbySession.clear();
 		LobbySession.begin("Player", 1);
@@ -1543,7 +1516,7 @@ class LobbyServicesTest {
 		};
 		var lifecycle = new pr2.lobby.tabs.ListingTab("best");
 		lifecycle.initialize();
-		assertEquals(4, LevelListingState.currentPageNum, "listing seeds global page before slots can fill");
+		assertEquals(1, LevelListingState.currentPageNum, "listing seeds global page before slots can fill");
 		lifecycleSuccess(new pr2.net.LevelListClient.LevelListResult(lifecycleLevels, true));
 		var lifecycleItem = lifecycle.levelItemForTests(0);
 		assertNotNull(lifecycleItem, "lifecycle listing rendered a level item");
@@ -1555,7 +1528,7 @@ class LobbyServicesTest {
 		assertEquals(true, lifecycleItem.coverShownForTests(), "rank-gated item shows access cover before cleanup");
 		LobbySocket.resetSent();
 		lifecycleItem.sendFillSlot(2);
-		assertEquals("fill_slot`14_1`2`4", LobbySocket.lastSent(), "slot fill uses initialized listing page");
+		assertEquals("fill_slot`14_1`2`1", LobbySocket.lastSent(), "slot fill uses initialized listing page");
 		CommandHandler.commandHandler.dispatch("fillSlot14_1", ["0", "Player", "3", "me"]);
 		assertEquals(true, CourseMenu.instance != null, "local slot fill opens a course menu");
 		lifecycle.remove();
@@ -1590,6 +1563,97 @@ class LobbyServicesTest {
 			+ "-----<br/><i>Line 1\nLine &lt;2&gt;</i><br/>"
 			+ "-----<br/>(click the \"?\" for more info)", pr2.lobby.level.LevelItem.infoHoverBodyForTests(hoverInfo),
 			"level item hover body matches Flash formatting");
+	}
+
+	private static var listPages:Array<Int> = [];
+	private static var listRespond:Null<pr2.net.LevelListClient.LevelListResult->Void> = null;
+	private static var listFail:Null<String->Void> = null;
+
+	private static function openScrollingList():pr2.lobby.tabs.ListingTab {
+		listPages = [];
+		pr2.lobby.tabs.ListingTab.fetchFactory = function(mode:String, page:Int, onResult:pr2.net.LevelListClient.LevelListResult->Void,
+				onError:String->Void) {
+			listPages.push(page);
+			listRespond = onResult;
+			listFail = onError;
+			return new FakeAsyncListResource();
+		};
+		SecureData.setNumber("userRank", 3);
+		LobbySocket.resetSent();
+		var tab = new pr2.lobby.tabs.ListingTab("best");
+		@:privateAccess tab.pageSize = 3; // small pages keep the test quick
+		@:privateAccess tab.loadEverything = false;
+		tab.initialize();
+		return tab;
+	}
+
+	private static function respondWithLevels(first:Int, count:Int):Void {
+		listRespond(new pr2.net.LevelListClient.LevelListResult(
+			[for (i in 0...count) new CampaignLevelInfo(first + i, 1, "Level", "Tester", 0, 4, 10)], true));
+	}
+
+	private static function closeScrollingList(tab:pr2.lobby.tabs.ListingTab):Void {
+		tab.remove();
+		pr2.lobby.tabs.ListingTab.resetHooksForTests();
+		SecureData.clear();
+	}
+
+	/** Levels arrive a page at a time and stack into one scrolling list. */
+	private static function testScrollingList():Void {
+		function roomEntries() return LobbySocket.sentCommands.filter(function(line) return line.indexOf("set_right_room`best") >= 0).length;
+		Memory.clear();
+		var tab = openScrollingList();
+		respondWithLevels(100, 3);
+		assertEquals("1,2", listPages.join(","), "the next page loads ahead of the scroll position");
+		respondWithLevels(102, 3);
+		assertEquals(5, tab.levelItemCountForTests(), "a level repeated on the next page is shown once");
+		for (first in [200, 210, 220]) respondWithLevels(first, 3);
+		assertEquals("1,2,3,4,5,6", listPages.join(","), "pages load until there is enough below the window");
+		respondWithLevels(230, 3);
+		assertEquals(6, roomEntries(), "each page asks who is waiting");
+		assertEquals(false, tab.levelItemForTests(16).visible, "levels below the window are hidden");
+
+		tab.levelItemForTests(16).sendFillSlot(0);
+		assertEquals(true, StringTools.endsWith(LobbySocket.lastSent(), "`6"), "joining reports the page the level came from");
+		@:privateAccess tab.scrollTo(300);
+		assertEquals("1,2,3,4,5,6,7", listPages.join(","), "scrolling near the end loads another page");
+		var fullLength = @:privateAccess tab.scrollBar.maximum;
+		listFail("Slow down a bit, yo.");
+		@:privateAccess tab.scrollTo(310);
+		assertEquals("1,2,3,4,5,6,7", listPages.join(","), "a rate-limited page waits before asking again");
+		@:privateAccess tab.onRetry();
+		assertEquals("1,2,3,4,5,6,7,7", listPages.join(","), "then asks for the same page");
+		assertEquals(fullLength, @:privateAccess tab.scrollBar.maximum, "the scroll bar keeps its size while pages load");
+		respondWithLevels(240, 1);
+		assertEquals(18, tab.levelItemCountForTests(), "the last row can be partly filled");
+		assertEquals(6, roomEntries(), "loading more does not re-enter the room while waiting in a level");
+		@:privateAccess tab.scrollTo(99999);
+		assertEquals("1,2,3,4,5,6,7,7", listPages.join(","), "a short page ends the list");
+		closeScrollingList(tab);
+		Memory.clear();
+	}
+
+	private static function testScrollingListRestore():Void {
+		Memory.clear();
+		Memory.set("courseScrollbest", 200.0);
+		var tab = openScrollingList();
+		for (first in [100, 110, 120, 130]) respondWithLevels(first, 3);
+		assertEquals("1,2,3,4,5", listPages.join(","), "pages load until the old position is reachable");
+		respondWithLevels(140, 3);
+		assertEquals(200.0, @:privateAccess tab.scrollY, "coming back returns to the same place");
+		closeScrollingList(tab);
+		Memory.clear();
+	}
+
+	private static function testScrollingListLoadsEverything():Void {
+		Memory.clear();
+		var tab = openScrollingList();
+		@:privateAccess tab.loadEverything = true;
+		@:privateAccess tab.pageSize = 1;
+		for (first in [100, 110, 120, 130, 140, 150, 160]) respondWithLevels(first, 1);
+		assertEquals("1,2,3,4,5,6,7,8", listPages.join(","), "file lists keep loading without scrolling");
+		closeScrollingList(tab);
+		Memory.clear();
 	}
 
 	private static function testLevelItemFavoriteFlow():Void {
@@ -1764,15 +1828,12 @@ class LobbyServicesTest {
 		blank.remove();
 
 		Memory.clear();
-		Memory.set("coursePageNumsearch", 3);
 		var idSearch = new pr2.lobby.tabs.SearchTab("123", "id");
 		idSearch.initialize();
-		assertEquals(1, searchCalls.length, "id search initialized past page 1 sends only reset request");
-		assertEquals("1", searchCalls[0].get("page"), "id search reset request uses page 1");
+		assertEquals(1, searchCalls.length, "id search sends one request");
+		assertEquals("1", searchCalls[0].get("page"), "id search asks for page 1");
 		assertEquals("id", searchCalls[0].get("mode"), "id search reset request keeps id mode");
 		assertEquals("123", searchCalls[0].get("search_str"), "id search reset request keeps query");
-		assertEquals(1, idSearch.getPageNum(), "id search initialized past page 1 resets displayed page");
-		assertEquals(1, Memory.getInt("coursePageNumsearch"), "id search reset persists page 1");
 		assertEquals(true, idSearch.loadingVisibleForTests(), "id search shows loading for the sent page 1 request");
 		idSearch.remove();
 
@@ -1814,7 +1875,7 @@ class LobbyServicesTest {
 		search.initialize();
 		var item = search.levelItemForTests(0);
 		assertNotNull(item, "search renders returned level");
-		assertEquals(true, item.y >= 90, "search result starts below the search controls");
+		assertEquals(true, item.localToGlobal(new openfl.geom.Point()).y >= 90, "search result starts below the search controls");
 		search.remove();
 		pr2.lobby.tabs.SearchTab.resetHooksForTests();
 		SecureData.clear();
@@ -1894,10 +1955,11 @@ class LobbyServicesTest {
 		assertEquals(220.0, positions[2].x, "col2 x");
 		assertEquals(0.0, positions[2].y, "row0 y");
 		assertEquals(112.0, positions[3].y, "row1 y");
-		assertEquals(224.0, positions[6].y, "row2 y at the limit");
-		// A non-zero start height pushes rows past 224 and the phantom row is cut.
-		var shifted = LevelGridLayout.positions(9, 20);
-		assertEquals(6, shifted.length, "rows past 224 are dropped");
+		assertEquals(224.0, positions[6].y, "row2 y");
+		// Later pages start below the rows already in the scrolling list.
+		var shifted = LevelGridLayout.positions(9, 1000);
+		assertEquals(9, shifted.length, "rows far down the list are kept");
+		assertEquals(1224.0, shifted[8].y, "rows continue from the start height");
 	}
 
 	private static function testLevelInfoParsing():Void {

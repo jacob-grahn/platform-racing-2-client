@@ -21,6 +21,11 @@ class LevelListPayload {
 		var obj:Dynamic = Json.parse(body);
 		var rawLevels:Dynamic = Reflect.field(obj, "levels");
 		if (rawLevels == null || !Std.isOfType(rawLevels, Array)) {
+			// Pass on the server's own reason, such as its rate limit message.
+			var reason:Dynamic = Reflect.field(obj, "error");
+			if (reason != null) {
+				throw Std.string(reason);
+			}
 			throw "response had no levels array";
 		}
 

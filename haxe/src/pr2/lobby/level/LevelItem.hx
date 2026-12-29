@@ -88,7 +88,7 @@ class LevelItem extends Sprite {
 	private var uploading:Null<UploadingPopup>;
 	private var asyncGuard:AsyncRemovalGuard = new AsyncRemovalGuard();
 
-	public function new(info:CampaignLevelInfo) {
+	public function new(info:CampaignLevelInfo, pageNum:Int = 0) {
 		super();
 		this.info = info;
 		this.courseID = info.levelId;
@@ -134,6 +134,7 @@ class LevelItem extends Sprite {
 		testAccess();
 
 		room = new LevelRoom(courseID, version);
+		room.pageNum = pageNum;
 		room.onFill = onFillSlot;
 		room.onConfirm = onConfirmSlot;
 		room.onClear = onClearSlot;
@@ -389,6 +390,11 @@ class LevelItem extends Sprite {
 			slots.push(slot);
 			holder.addChild(slot);
 		}
+	}
+
+	/** True while the player is waiting in (or joining) one of this level's slots. */
+	public function hasLocalPlayer():Bool {
+		return room.localSlot >= 0 || room.pendingSlot >= 0;
 	}
 
 	public function sendFillSlot(slotNum:Int):Void {

@@ -31,6 +31,9 @@ class ListingTab extends LevelListingPage {
 	private static function get_fetchFavoritesFactory():FavoriteLevelListFetchFactory return pr2.lobby.level.LevelBrowserData.favoritesFactory;
 	private static function set_fetchFavoritesFactory(value:FavoriteLevelListFetchFactory):FavoriteLevelListFetchFactory return pr2.lobby.level.LevelBrowserData.favoritesFactory = value;
 
+	/** Section headers, in the server's campaign order (one campaign per page). */
+	private static final CAMPAIGN_NAMES = ["Original", "Speed", "Luna", "Timeline", "Legendary", "Custom"];
+
 	private var campaignRenderTimer:Null<Timer>;
 	private var pendingCampaignLevels:Null<Array<CampaignLevelInfo>>;
 
@@ -40,10 +43,17 @@ class ListingTab extends LevelListingPage {
 	}
 
 	public function new(mode:String) {
-		super(mode, ListingTab.initialPageFor(mode), mode == "campaign" ? 6 : 9);
+		super(mode, mode == "campaign" ? CAMPAIGN_NAMES.length : 9, 9);
+		// These lists are plain files, so load all of them up front. Favorites come
+		// from a rate-limited script and load as the player scrolls.
+		loadEverything = mode != "favorites";
+		// Still called for its side effect: it records today's campaign page.
+		pr2.lobby.level.LevelBrowserData.initialPage(mode);
 	}
 
-	private static function initialPageFor(mode:String):Int return pr2.lobby.level.LevelBrowserData.initialPage(mode);
+	override private function sectionTitle(page:Int):Null<String> {
+		return mode == "campaign" ? CAMPAIGN_NAMES[page - 1] : null;
+	}
 
 	override private function requestCourses():Void {
 		cancelCampaignRender();
@@ -52,7 +62,8 @@ class ListingTab extends LevelListingPage {
 		if (mode == "campaign") {
 			var cached:Dynamic = Memory.get("campaignInfo" + page);
 			if (cached != null) {
-				scheduleCampaignRender(cast cached);
+				// Only the first page waits; later ones are already off screen.
+				if (page == 1) scheduleCampaignRender(cast cached); else renderCourses(cast cached);
 				return;
 			}
 		}
@@ -77,15 +88,13 @@ class ListingTab extends LevelListingPage {
 				Memory.set("campaignInfo" + page, result.levels);
 			}
 			renderCourses(result.levels);
+		} else {
+			endOfList();
 		}
 	}
 
-	private function onError(_:String):Void {
-		hideLoading();
-	}
-
-	override private function onPageChanged(n:Int):Void {
-		Memory.set("coursePageNum" + mode, n);
+	private function onError(message:String):Void {
+		loadFailed(message);
 	}
 
 	override private function onTeardown():Void {

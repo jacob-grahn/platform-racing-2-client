@@ -20,6 +20,8 @@ class GameScrollBar extends NativeControl {
 	public var lineStep(default, null):Float;
 	public var value(default, set):Float;
 	public var onScroll:Null<Float->Void>;
+	/** Clicking the track jumps straight to that spot instead of moving one page. */
+	public var jumpToClick:Bool = false;
 
 	private var useAuthoredSkin:Bool = false;
 	private var trackHolder:Null<Sprite>;
@@ -103,6 +105,9 @@ class GameScrollBar extends NativeControl {
 		graphics.clear();
 		trackHolder = new Sprite();
 		trackHolder.name = "track";
+		// drawTrack replaces the art inside on every redraw, including mid-click, so
+		// clicks must land on this holder or CLICK never fires.
+		trackHolder.mouseChildren = false;
 		trackHolder.addEventListener(MouseEvent.CLICK, onTrackClick);
 		addChild(trackHolder);
 		upArrow = makeArrow("upArrow", true);
@@ -189,6 +194,12 @@ class GameScrollBar extends NativeControl {
 	private function onTrackClick(event:MouseEvent):Void {
 		if (!enabled || thumb == null) return;
 		var localY = trackHolder.mouseY;
+		if (jumpToClick) {
+			if (trackTravel() <= 0) return;
+			var fraction = (localY - ARROW_HEIGHT - thumbHeight() / 2) / trackTravel();
+			scrollTo(minimum + Math.max(0, Math.min(1, fraction)) * (maximum - minimum));
+			return;
+		}
 		if (localY < thumb.y) scrollTo(value - pageSize); else if (localY > thumb.y + thumbHeight()) scrollTo(value + pageSize);
 	}
 

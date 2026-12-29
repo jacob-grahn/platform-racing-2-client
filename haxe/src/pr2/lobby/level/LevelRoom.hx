@@ -16,6 +16,8 @@ class LevelRoom {
 	public var onFill:Array<String>->Void;
 	public var onConfirm:Array<String>->Void;
 	public var onClear:Array<String>->Void;
+	/** List page this level was loaded from; the server is told when a slot is joined. */
+	public var pageNum:Int = 0;
 	private var alive:Bool = true;
 	private var rejectLocalFill:Bool = false;
 	public function new(levelId:Int, version:Int) {
@@ -64,7 +66,8 @@ class LevelRoom {
 		if (!alive || slot < 0 || slot > 3) return;
 		rejectLocalFill = false;
 		pendingSlot = slot;
-		LobbySocket.write("fill_slot`" + key() + "`" + slot + "`" + LevelListingState.currentPageNum); changed();
+		var page = pageNum > 0 ? pageNum : LevelListingState.currentPageNum;
+		LobbySocket.write("fill_slot`" + key() + "`" + slot + "`" + page); changed();
 	}
 	public function play():Void { if (alive) LobbySocket.write("confirm_slot`"); }
 	public function leave():Void {
