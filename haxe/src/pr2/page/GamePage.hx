@@ -102,7 +102,7 @@ class GamePage extends Page implements GameCommandDelegate {
 
 	override public function initialize():Void {
 		AudioManager.leaveMenu();
-		createLoadingText('Loading level $levelId...');
+		createLoadingText('Loading...');
 
 		quitButton = hud.quitButton;
 		addChild(hud);
