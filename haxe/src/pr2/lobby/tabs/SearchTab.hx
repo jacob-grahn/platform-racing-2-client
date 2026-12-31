@@ -51,8 +51,10 @@ class SearchTab extends LevelListingPage {
 	private var seededMode:String;
 	private var firstRun:Bool = true;
 
+	private static inline var MAX_PAGES:Int = 16;
+
 	public function new(?query:String, ?searchMode:String) {
-		super("search", initialPage());
+		super("search", initialPage(), MAX_PAGES);
 		this.seededQuery = query != null ? query : "";
 		this.seededMode = searchMode != null ? searchMode : "user";
 	}

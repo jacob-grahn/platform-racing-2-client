@@ -24,6 +24,10 @@ interface Paginated {
 	target's `setPageNum`. Level listings also highlight the live-loaded page.
 **/
 class PageNavigation extends Sprite {
+	/** show up to 9 pages as one group, then a down arrow to the next group */
+	private static inline var num_pages_per_group:Int = 8;
+	private static inline var one_digit_width:Float = 12;
+
 	public var selected:Int;
 
 	private var target:Paginated;
@@ -31,6 +35,8 @@ class PageNavigation extends Sprite {
 	private var count:Int;
 	private var maxW:Float;
 	private var navButtons:Array<PageNavigationButton> = [];
+	private var firstNumber:Int = 1;
+	private var lastNumber:Int = 1;
 
 	public function new(target:Paginated, mode:String = "full", selected:Int = 1, count:Int = 9, maxW:Float = 200) {
 		super();
@@ -70,10 +76,20 @@ class PageNavigation extends Sprite {
 			makeNavButton("<- Last", selected - 1, selected > 1);
 		}
 		if (mode == "full" || mode == "vertical") {
-			var i = 1;
-			while (i <= count) {
+			firstNumber = 1;
+			lastNumber = count;
+			if (mode == "vertical" && count > (num_pages_per_group + 1)) {
+				firstNumber = Std.int((selected - 1) / num_pages_per_group) * num_pages_per_group + 1;
+				lastNumber = Std.int(Math.min(firstNumber + num_pages_per_group - 1, count));
+			}
+			if (firstNumber > 1) {
+				makeNavButton("▲", firstNumber - 1, true);
+			}
+			for (i in firstNumber...lastNumber + 1) {
 				makeNavButton(Std.string(i), i, i != selected);
-				i++;
+			}
+			if (lastNumber < count) {
+				makeNavButton("▼", lastNumber + 1, true);
 			}
 		}
 		if (mode != "vertical") {
@@ -94,6 +110,8 @@ class PageNavigation extends Sprite {
 				navButtons[i].x = coords[i];
 			} else {
 				navButtons[i].y = coords[i];
+				// right-align text to keep everything in screen
+				navButtons[i].x = Math.min(0, one_digit_width - navButtons[i].width);
 			}
 		}
 	}
@@ -128,7 +146,7 @@ class PageNavigation extends Sprite {
 	}
 
 	public function addPageHighlight(i:Int):Void {
-		if ((mode != "vertical" && mode != "full") || i > count || i < 1 || selected == i) {
+		if ((mode != "vertical" && mode != "full") || i > lastNumber || i < firstNumber || selected == i) {
 			return;
 		}
 		var button = navButtons[buttonIndex(i)];
@@ -136,7 +154,7 @@ class PageNavigation extends Sprite {
 	}
 
 	public function removePageHighlight(i:Int):Void {
-		if ((mode != "vertical" && mode != "full") || i > count || i < 1 || selected == i) {
+		if ((mode != "vertical" && mode != "full") || i > lastNumber || i < firstNumber || selected == i) {
 			return;
 		}
 		var button = navButtons[buttonIndex(i)];
@@ -150,7 +168,8 @@ class PageNavigation extends Sprite {
 		where the same index is off by one — preserved here for faithfulness.
 	**/
 	private function buttonIndex(i:Int):Int {
-		return i - 1;
+		// up arrow gets first slot past the first group of pages
+		return firstNumber > 1 ? i - firstNumber + 1 : i - 1;
 	}
 
 	public function remove():Void {
