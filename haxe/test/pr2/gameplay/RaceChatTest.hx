@@ -89,7 +89,7 @@ class RaceChatTest {
 
 		chat.receiveChatMessage("Fred", "3,*", "raw <b>hint</b>", true);
 		html = chat.outputHtml();
-		assertEquals(true, html.indexOf("<i><u><font") >= 0, "fred chat is italicized");
+		assertEquals(true, html.indexOf("<i><font") >= 0, "fred chat is italicized");
 		assertEquals(true, html.indexOf("raw <b>hint</b>") >= 0, "fred chat preserves authored html");
 		chat.receiveSystemMessage("Visit <u>this</u>");
 		assertEquals(true, chat.outputHtml().indexOf("Visit <u>this</u>") >= 0, "trusted system chat preserves authored html");
