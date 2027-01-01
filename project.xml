@@ -37,6 +37,10 @@
 
 	<haxelib name="openfl" />
 	<haxelib name="svg" />
+
+	<!-- uses see ThinUnderline.hx to make underlines thin -->
+	<haxeflag name="--macro" value="addMetadata('@:build(pr2.runtime.ThinUnderline.patch())', 'openfl.display._internal.CanvasTextField')" if="html5" />
+
 	<!-- Rasterize character parts and hat bases in local coordinates at their
 	     final browser scale; animated hat overlays use pre-rendered frame sets. -->
 	<haxedef name="pr2_explicit_character_part_bitmap_cache" if="html5" />
