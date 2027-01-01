@@ -208,7 +208,7 @@ class Data {
 		return re.map(s, function(r:EReg):String {
 			var groupSpec = r.matched(1);
 			var display = r.matched(4);
-			return "<a href='event:user`" + groupSpec + "`" + display + "`1'><font color='" + userColor(groupSpec) + "'>" + display + "</font></a>";
+			return "<a href='event:user`" + groupSpec + "`" + display + "`1'><u><font color='" + userColor(groupSpec) + "'>" + display + "</font></u></a>";
 		});
 	}
 
