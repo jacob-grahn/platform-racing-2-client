@@ -112,7 +112,16 @@ class ExplicitBitmapCache {
 			-bounds.x * scale + padding,
 			-bounds.y * scale + padding
 		);
+		// OpenFL draws color-tinted children at their on-screen size in game pixels,
+		// then enlarges them, which blurs them. Take the target off screen and give
+		// it the cache's scale while it draws, so they come out at full resolution.
+		var parent = target.parent;
+		var depth = parent == null ? -1 : parent.getChildIndex(target);
+		if (parent != null) parent.removeChild(target);
+		target.transform.matrix = new Matrix(scale, 0, 0, scale);
 		bitmapData.draw(target, drawMatrix, null, null, null, true);
+		target.transform.matrix = authoredTransform;
+		if (parent != null) parent.addChildAt(target, depth);
 		restoreVisibility(preservedVisibility);
 
 		var rendered = new Bitmap(bitmapData, pixelSnapping, smoothing);
